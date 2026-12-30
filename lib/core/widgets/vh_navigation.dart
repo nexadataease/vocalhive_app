@@ -15,7 +15,11 @@ class VhBottomNav extends StatelessWidget {
     required this.onTap,
     this.onCreate,
     this.onContests,
+    this.dark = false,
   });
+
+  /// Navy bar for full-screen video pages such as Reels.
+  final bool dark;
 
   /// 0 Home, 1 Discover, 2 Contests (slot 3), 3 More (slot 4).
   final int currentIndex;
@@ -28,14 +32,15 @@ class VhBottomNav extends StatelessWidget {
     final vh = context.vh;
     return Container(
       decoration: BoxDecoration(
-        color: vh.bgBase,
-        border: Border(top: BorderSide(color: vh.border)),
+        color: dark ? const Color(0xFF081129) : vh.bgBase,
+        border: dark ? null : Border(top: BorderSide(color: vh.border)),
         boxShadow: [
-          BoxShadow(
-            color: vh.brandNavyDeep.withValues(alpha: 0.06),
-            blurRadius: 18,
-            offset: const Offset(0, -4),
-          ),
+          if (!dark)
+            BoxShadow(
+              color: vh.brandNavyDeep.withValues(alpha: 0.06),
+              blurRadius: 18,
+              offset: const Offset(0, -4),
+            ),
         ],
       ),
       child: SafeArea(
@@ -46,11 +51,12 @@ class VhBottomNav extends StatelessWidget {
             children: [
               Expanded(
                 child: _NavItem(
-                  icon: Icons.home_outlined,
+                  icon: Icons.home_rounded,
                   activeIcon: Icons.home_rounded,
                   label: 'Home',
                   active: currentIndex == 0,
                   onTap: () => onTap(0),
+                  dark: dark,
                 ),
               ),
               Expanded(
@@ -60,10 +66,12 @@ class VhBottomNav extends StatelessWidget {
                   label: 'Discover',
                   active: currentIndex == 1,
                   onTap: () => onTap(1),
+                  dark: dark,
                 ),
               ),
               Expanded(
-                child: Center(
+                child: Align(
+                  alignment: const Alignment(0, -0.55),
                   child: Semantics(
                     button: true,
                     label: 'Create',
@@ -71,20 +79,16 @@ class VhBottomNav extends StatelessWidget {
                       onTap: onCreate ?? () => _showCreateFallback(context),
                       customBorder: const CircleBorder(),
                       child: Container(
-                        width: 58,
-                        height: 58,
+                        width: dark ? 62 : 54,
+                        height: dark ? 62 : 54,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          gradient: LinearGradient(colors: vh.primaryButton),
-                          boxShadow: [
-                            BoxShadow(
-                              color: vh.brandBlue.withValues(alpha: 0.35),
-                              blurRadius: 14,
-                              offset: const Offset(0, 6),
-                            ),
-                          ],
+                          color: vh.brandBlue,
+                          border: dark
+                              ? Border.all(color: vh.white, width: 4)
+                              : null,
                         ),
-                        child: Icon(Icons.add, color: vh.white, size: 30),
+                        child: Icon(Icons.add_rounded, color: vh.white, size: 28),
                       ),
                     ),
                   ),
@@ -92,11 +96,12 @@ class VhBottomNav extends StatelessWidget {
               ),
               Expanded(
                 child: _NavItem(
-                  icon: Icons.emoji_events_outlined,
+                  icon: Icons.emoji_events,
                   activeIcon: Icons.emoji_events,
                   label: 'Contests',
                   active: currentIndex == 2,
                   onTap: () => onTap(2),
+                  dark: dark,
                 ),
               ),
               Expanded(
@@ -106,6 +111,7 @@ class VhBottomNav extends StatelessWidget {
                   label: 'More',
                   active: currentIndex == 3,
                   onTap: () => onTap(3),
+                  dark: dark,
                 ),
               ),
             ],
@@ -122,6 +128,9 @@ class VhBottomNav extends StatelessWidget {
   }
 }
 
+
+
+
 class _NavItem extends StatelessWidget {
   const _NavItem({
     required this.icon,
@@ -129,8 +138,10 @@ class _NavItem extends StatelessWidget {
     required this.label,
     required this.active,
     required this.onTap,
+    required this.dark,
   });
 
+  final bool dark;
   final IconData icon;
   final IconData activeIcon;
   final String label;
@@ -140,7 +151,9 @@ class _NavItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final vh = context.vh;
-    final color = active ? vh.brandBlue : vh.textSecondary;
+    final color = dark
+        ? (active ? const Color(0xFF4E8DFF) : const Color(0xFFB5B8BF))
+        : (active ? vh.brandBlue : vh.textSecondary);
     return Semantics(
       button: true,
       selected: active,
@@ -163,10 +176,10 @@ class _NavItem extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             Container(
-              width: 28,
+              width: 40,
               height: 3,
               decoration: BoxDecoration(
-                color: active ? vh.brandBlue : Colors.transparent,
+                color: active ? color : Colors.transparent,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),

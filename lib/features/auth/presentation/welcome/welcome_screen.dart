@@ -20,7 +20,7 @@ class WelcomeScreen extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const SizedBox(height: 24),
-          Image.asset('assets/images/logow.png', width: 20, height: 20,),
+          Image.asset('assets/images/logo.png', width: 20, height: 20,),
 
           //const VhLogo(size: 34, showTagline: false, tile: false, wordmarkSize: 21),
           const SizedBox(height: 34),
@@ -98,7 +98,7 @@ class _Hero extends StatelessWidget {
           children: [
             Container(color: vh.bgSurfaceBlue),
             Image.asset(
-              'assets/images/welcome-singer.jpg',
+              'assets/images/Hero.png',
               fit: BoxFit.cover,
               errorBuilder: (_, _, _) => Container(
                 decoration: BoxDecoration(

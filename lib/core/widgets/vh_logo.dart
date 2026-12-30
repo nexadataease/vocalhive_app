@@ -41,8 +41,7 @@ class VhLogo extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        logo,
-        SizedBox(width: size * 0.14),
+      
         Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,

@@ -1,11 +1,8 @@
-// 05 · Community Home — Figma frame 2:243 (reference screenshot: .cloud-attachments/334a...webp).
-// Header 2:258, Community Heading 2:276, Search Bar 2:287, Stories 2:291,
-// Featured Groups 2:326, Feed Filters 2:355, posts 2:387 and 2:426, FAB 2:443,
-// Bottom Navigation 2:446.
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:vocalhive_app/core/widgets/vh_logo.dart';
 
 import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -13,7 +10,6 @@ import '../../../../core/widgets/vh_buttons.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/vh_inputs.dart';
-import '../../../../core/widgets/vh_logo.dart';
 import '../../../../core/widgets/vh_navigation.dart';
 import '../../../../core/widgets/vh_surfaces.dart';
 import '../../data/home_seed.dart';
@@ -39,21 +35,7 @@ class CommunityHomeScreen extends ConsumerWidget {
       child: Scaffold(
         body: Stack(
           children: [
-            Positioned(
-              left: 0,
-              right: 0,
-              top: 0,
-              height: 220,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: vh.headerGradient,
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                  ),
-                ),
-              ),
-            ),
+         
             SafeArea(
               bottom: false,
               child: CustomScrollView(
@@ -136,13 +118,13 @@ class _Header extends ConsumerWidget {
       height: 44,
       child: Row(
         children: [
-          Image.asset('assets/images/logow.png', width: 30, height: 30,),
-          // const VhLogo(
-          //   size: 34,
-          //   showTagline: true,
-          //   tile: false,
-          //   wordmarkSize: 21,
-          // ),
+          Image.asset('assets/images/logow.png', width: 40, height: 40,),
+          const VhLogo(
+            size: 34,
+            showTagline: true,
+            tile: false,
+            wordmarkSize: 21,
+          ),
           const Spacer(),
           VhIconButton(
             icon: Icons.notifications_none_rounded,
@@ -219,7 +201,6 @@ class _CreatePostPill extends StatelessWidget {
           padding: const EdgeInsets.only(left: 4),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(19),
-            border: Border.all(color: vh.brandOrange.withValues(alpha: 0.65), width: 1.5),
             color: vh.brandBlue,
           ),
           child: Row(
@@ -228,10 +209,7 @@ class _CreatePostPill extends StatelessWidget {
               Container(
                 width: 30,
                 height: 30,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: LinearGradient(colors: vh.composeGradient),
-                ),
+                
                 child: Icon(Icons.add, size: 18, color: vh.white),
               ),
               Padding(
@@ -353,7 +331,7 @@ class _StoryTile extends StatelessWidget {
                 height: 58,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  gradient: LinearGradient(colors: vh.storyRing),
+                  color: vh.brandBlue,
                 ),
                 padding: const EdgeInsets.all(2.5),
                 child: Container(
@@ -364,10 +342,10 @@ class _StoryTile extends StatelessWidget {
                   padding: const EdgeInsets.all(2),
                   child: Container(
                     decoration: BoxDecoration(
-                      color: vh.brandBlue,
+                      color: vh.white,
                       shape: BoxShape.circle,
                     ),
-                    child: Icon(Icons.add, color: vh.white, size: 24),
+                    child: Icon(Icons.add, color: vh.brandBlue, size: 24),
                   ),
                 ),
               )
@@ -406,7 +384,7 @@ class _FeaturedGroups extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return SizedBox(
-      height: 120,
+      height: 100,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         itemCount: groups.length,
@@ -452,8 +430,8 @@ class _GroupCard extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        width: 92,
-        height: 120,
+        width: 100,
+        height: 60,
         padding: const EdgeInsets.fromLTRB(8, 10, 8, 8),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(16),
@@ -477,16 +455,8 @@ class _GroupCard extends StatelessWidget {
                 fontWeight: FontWeight.w700,
                 height: 1.15,
               ),
-            ),
-            const Spacer(),
-            Text(
-              group.membersLabel,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: VhTypography.caption(vh.white.withValues(alpha: 0.85))
-                  .copyWith(fontSize: 9.5),
-            ),
-            const SizedBox(height: 4),
+            ),           
+            const SizedBox(height: 20),
             SizedBox(
               height: 20,
               width: double.infinity,
@@ -498,7 +468,7 @@ class _GroupCard extends StatelessWidget {
                   customBorder: const StadiumBorder(),
                   child: Center(
                     child: Text(
-                      joined ? 'Joined' : 'Join',
+                      joined ? 'created' : 'create',
                       style: VhTypography.badge(
                         joined ? vh.white : colors.first,
                       ).copyWith(fontSize: 9.5),
@@ -852,7 +822,7 @@ class _ComposeFab extends StatelessWidget {
           height: 58,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            gradient: LinearGradient(colors: vh.composeGradient),
+            color:  vh.brandBlue,
             boxShadow: [
               BoxShadow(
                 color: vh.brandBlue.withValues(alpha: 0.35),
