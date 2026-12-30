@@ -356,7 +356,7 @@ class _Header extends StatelessWidget {
                 borderRadius: BorderRadius.circular(9),
               ),
               child: Image.asset(
-                '$_images/vocalhive-logo-official.png',
+                '$_images/logob.png',
                 fit: BoxFit.contain,
                 excludeFromSemantics: true,
                 errorBuilder: (_, _, _) => const SizedBox(),

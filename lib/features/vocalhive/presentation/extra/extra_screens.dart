@@ -1,6 +1,7 @@
-// Social extra screens: Following (24:1788), Music (25:2060), Media (29:2648),
+// Social extra screens: Following (24:1594), Music (25:2060), Media (29:2648),
 // Media Delete (29:3367), Media Empty (29:3452), Creator Analytics (30:3965),
 // Search, Group (Featured group).
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -8,66 +9,479 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/vh_buttons.dart';
 import '../../../../core/widgets/vh_inputs.dart';
 import '../../../../core/widgets/vh_navigation.dart';
 import '../../../../core/widgets/vh_surfaces.dart';
 import '../../data/home_seed.dart';
 import '../providers/feed_controller.dart';
+import '../shell/create_sheet.dart';
 
-class FollowingScreen extends ConsumerWidget {
+// ----------------------------------------------------------------- Following
+// 16 · Following — Figma frame 24:1594 (390 x 844).
+
+/// Inter at an exact Figma size, with the variable font's weight axis set.
+TextStyle _inter(Color color, double size, FontWeight weight) => TextStyle(
+      fontFamily: VhTypography.family,
+      color: color,
+      fontSize: size,
+      fontWeight: weight,
+      fontVariations: [FontVariation('wght', weight.value.toDouble())],
+      height: 1.21,
+      letterSpacing: 0,
+    );
+
+enum _FollowFilter {
+  all('All', Icons.people),
+  creators('Creators', Icons.star_rounded),
+  djs('DJs', Icons.headphones_rounded),
+  musicians('Musicians', CupertinoIcons.music_note_2),
+  friends('Friends', Icons.emoji_emotions);
+
+  const _FollowFilter(this.label, this.icon);
+  final String label;
+  final IconData icon;
+}
+
+class _Person {
+  const _Person({
+    required this.name,
+    required this.handle,
+    required this.role,
+    required this.mutual,
+    required this.groups,
+    this.photo,
+    this.verified = false,
+    this.online = false,
+  });
+
+  final String name;
+  final String handle;
+  final String role;
+  final int mutual;
+  final List<_FollowFilter> groups;
+  final String? photo;
+  final bool verified;
+  final bool online;
+
+  bool matches(_FollowFilter filter, String query) =>
+      (filter == _FollowFilter.all || groups.contains(filter)) &&
+      '$name $handle $role'.toLowerCase().contains(query);
+}
+
+// DEMO DATA — replace when the following endpoint is available.
+const _followingTotal = 412;
+const _mutualTotal = 86;
+const _people = <_Person>[
+  _Person(
+    name: 'DJ King Zino',
+    handle: '@djkingzino',
+    role: 'DJ & Music Producer',
+    mutual: 12,
+    groups: [_FollowFilter.djs, _FollowFilter.musicians],
+    photo: 'assets/images/trending-2.jpg',
+    verified: true,
+    online: true,
+  ),
+  _Person(
+    name: 'Ada Vibes',
+    handle: '@adavibes',
+    role: 'Singer & Music Creator',
+    mutual: 8,
+    groups: [
+      _FollowFilter.creators,
+      _FollowFilter.musicians,
+      _FollowFilter.friends,
+    ],
+    photo: 'assets/images/profile-ada.jpg',
+    verified: true,
+    online: true,
+  ),
+  _Person(
+    name: 'DJ Bella',
+    handle: '@djbella',
+    role: 'DJ & Entertainer',
+    mutual: 5,
+    groups: [_FollowFilter.djs, _FollowFilter.creators],
+    photo: 'assets/images/trending-1.jpg',
+  ),
+  _Person(
+    name: 'MC Flex',
+    handle: '@mcflex',
+    role: 'Music & Entertainment',
+    mutual: 3,
+    groups: [_FollowFilter.creators],
+    photo: 'assets/images/trending-4.jpg',
+  ),
+  _Person(
+    name: 'Chris Beats',
+    handle: '@chrisbeats',
+    role: 'Music Producer',
+    mutual: 2,
+    groups: [_FollowFilter.musicians, _FollowFilter.friends],
+  ),
+];
+
+class FollowingScreen extends ConsumerStatefulWidget {
   const FollowingScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<FollowingScreen> createState() => _FollowingScreenState();
+}
+
+class _FollowingScreenState extends ConsumerState<FollowingScreen> {
+  final _search = TextEditingController();
+  _FollowFilter _filter = _FollowFilter.all;
+
+  /// Handles of people who are not followed (Chris Beats in the design).
+  final Set<String> _notFollowed = {'@chrisbeats'};
+
+  /// The person whose button shows a red "Unfollow" (MC Flex in the design).
+  /// The first tap on "Following" asks, the second one unfollows.
+  String? _confirming = '@mcflex';
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  // One sample account starts unfollowed, so it is not part of the total.
+  int get _total => _followingTotal + 1 - _notFollowed.length;
+
+  void _toggle(_Person person) => setState(() {
+        final handle = person.handle;
+        if (_notFollowed.remove(handle)) return;
+        if (_confirming == handle) {
+          _confirming = null;
+          _notFollowed.add(handle);
+        } else {
+          _confirming = handle;
+        }
+      });
+
+  void _seeAll() {
+    _search.clear();
+    setState(() => _filter = _FollowFilter.all);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        const SnackBar(content: Text('The full list is coming soon.')),
+      );
+  }
+
+  void _openTab(int index) {
+    const tabs = [Routes.home, Routes.discover, Routes.contests, Routes.more];
+    context.go(tabs[index]);
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final vh = context.vh;
-    final filter = ref.watch(followingFilterProvider);
-    final feed = ref.watch(feedControllerProvider);
-    return Scaffold(
-      appBar: const VhTopBar(title: 'Following'),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-        children: [
-          VhPillTabs(
-            tabs: const ['Following', 'Followers', 'Suggested'],
-            currentIndex: ['Following', 'Followers', 'Suggested'].indexOf(filter),
-            onChanged: (i) =>
-                ref.read(followingFilterProvider.notifier).set(['Following', 'Followers', 'Suggested'][i]),
-          ),
-          const SizedBox(height: 14),
-          VhCard(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-            child: Column(
-              children: [
-                for (final creator in HomeSeed.following)
-                  VhListTile(
-                    leading: VhAvatar(image: creator.$2, initials: creator.$1, size: 44),
-                    title: creator.$1,
-                    subtitle: '${VhFormat.compact(creator.$3)} followers',
-                    trailing: OutlinedButton(
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: const Size(44, 32),
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                      ),
-                      onPressed: () {},
-                      child: const Text('Following'),
+    final query = _search.text.trim().toLowerCase();
+    final people = _people.where((p) => p.matches(_filter, query)).toList();
+    final showingAll = _filter == _FollowFilter.all && query.isEmpty;
+    final count = showingAll ? _total : people.length;
+
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.2,
+      child: Scaffold(
+        backgroundColor: vh.bgBase,
+        bottomNavigationBar: VhBottomNav(
+          currentIndex: 3,
+          onTap: _openTab,
+          onCreate: () => showCreateSheet(context),
+        ),
+        body: SafeArea(
+          bottom: false,
+          child: ListView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            padding: const EdgeInsets.fromLTRB(16, 7, 16, 16),
+            children: [
+              _FollowingHeader(
+                onBack: () => context.canPop()
+                    ? context.pop()
+                    : context.go(Routes.home),
+              ),
+              const SizedBox(height: 7),
+              Row(
+                children: [
+                  Expanded(
+                    child: _FollowStat(
+                      icon: Icons.people,
+                      iconColor: vh.brandBlue,
+                      value: '$_total',
+                      valueColor: vh.brandBlue,
+                      label: 'Total Following',
+                      background: vh.bgSurfaceBlue,
                     ),
-                    showChevron: false,
                   ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _FollowStat(
+                      icon: Icons.person_add,
+                      iconColor: const Color(0xFFF5A624),
+                      value: '$_mutualTotal',
+                      valueColor: vh.textPrimary,
+                      label: 'Mutual Connections',
+                      background: vh.bgSurface,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 7),
+              _FollowSearch(
+                controller: _search,
+                onChanged: () => setState(() {}),
+              ),
+              const SizedBox(height: 7),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    for (final filter in _FollowFilter.values)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 6),
+                        child: _FollowChip(
+                          filter: filter,
+                          selected: filter == _filter,
+                          onTap: () => setState(() => _filter = filter),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 7),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'People You Follow',
+                      style: _inter(vh.textPrimary, 12, FontWeight.w700),
+                    ),
+                  ),
+                  Text(
+                    count == 1 ? '1 account' : '$count accounts',
+                    style: _inter(vh.textSecondary, 9.6, FontWeight.w500),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 7),
+              if (people.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 48),
+                  child: Text(
+                    'Nobody matches your search.',
+                    textAlign: TextAlign.center,
+                    style: _inter(vh.textSecondary, 12, FontWeight.w500),
+                  ),
+                ),
+              for (var i = 0; i < people.length; i++) ...[
+                if (i > 0) Divider(height: 1, thickness: 1, color: vh.border),
+                _PersonRow(
+                  person: people[i],
+                  followed: !_notFollowed.contains(people[i].handle),
+                  confirming: _confirming == people[i].handle,
+                  onButton: () => _toggle(people[i]),
+                  onOpen: () => context.push(Routes.profile),
+                ),
+              ],
+              if (showingAll)
+                Center(
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(16),
+                    onTap: _seeAll,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            'See all $_total following',
+                            style: _inter(vh.brandBlue, 10, FontWeight.w600),
+                          ),
+                          const SizedBox(width: 3),
+                          Icon(
+                            Icons.chevron_right_rounded,
+                            size: 15,
+                            color: vh.brandBlue,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FollowingHeader extends StatelessWidget {
+  const _FollowingHeader({required this.onBack});
+  final VoidCallback onBack;
+
+  @override
+  Widget build(BuildContext context) {
+    final vh = context.vh;
+
+    Widget action(IconData icon, String label, String route) => IconButton(
+          tooltip: label,
+          onPressed: () => context.push(route),
+          padding: EdgeInsets.zero,
+          constraints: const BoxConstraints.tightFor(width: 32, height: 40),
+          icon: Icon(icon, size: 24, color: vh.textPrimary),
+        );
+
+    return Row(
+      children: [
+        Semantics(
+          button: true,
+          label: 'Back',
+          child: Material(
+            color: vh.bgSurfaceBlue,
+            shape: const CircleBorder(),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: onBack,
+              child: SizedBox.square(
+                dimension: 36,
+                child: Icon(
+                  CupertinoIcons.chevron_back,
+                  size: 18,
+                  color: vh.textPrimary,
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            'Following',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: _inter(vh.textPrimary, 19.8, FontWeight.w700),
+          ),
+        ),
+        action(Icons.search_rounded, 'Search', Routes.search),
+        action(Icons.notifications, 'Notifications', Routes.notifications),
+      ],
+    );
+  }
+}
+
+class _FollowStat extends StatelessWidget {
+  const _FollowStat({
+    required this.icon,
+    required this.iconColor,
+    required this.value,
+    required this.valueColor,
+    required this.label,
+    required this.background,
+  });
+
+  final IconData icon;
+  final Color iconColor;
+  final String value;
+  final Color valueColor;
+  final String label;
+  final Color background;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      constraints: const BoxConstraints(minHeight: 58),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, size: 19, color: iconColor),
+          const SizedBox(width: 7),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(value, style: _inter(valueColor, 17.4, FontWeight.w700)),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: _inter(
+                    context.vh.textSecondary,
+                    9,
+                    FontWeight.w500,
+                  ),
+                ),
               ],
             ),
           ),
-          const SizedBox(height: 18),
-          const VhSectionHeader(title: 'Latest from Following'),
-          const SizedBox(height: 4),
-          for (final post in feed.posts.where((p) => p.isFollowing))
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: VhCard(
-                radius: 16,
-                onTap: () => context.push(Routes.home),
-                child: Text(post.text, style: VhTypography.body(vh.textPrimary)),
+        ],
+      ),
+    );
+  }
+}
+
+class _FollowSearch extends StatelessWidget {
+  const _FollowSearch({required this.controller, required this.onChanged});
+  final TextEditingController controller;
+  final VoidCallback onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final vh = context.vh;
+    return Container(
+      constraints: const BoxConstraints(minHeight: 36),
+      padding: const EdgeInsets.only(left: 11, right: 6),
+      decoration: BoxDecoration(
+        color: vh.bgSurfaceBlue,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.search_rounded, size: 17, color: vh.textSecondary),
+          const SizedBox(width: 7),
+          Expanded(
+            child: TextField(
+              controller: controller,
+              onChanged: (_) => onChanged(),
+              textInputAction: TextInputAction.search,
+              style: _inter(vh.textPrimary, 10.9, FontWeight.w500),
+              decoration: InputDecoration(
+                isCollapsed: true,
+                filled: false,
+                contentPadding: const EdgeInsets.symmetric(vertical: 11),
+                border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
+                hintText: 'Search people you follow...',
+                hintStyle: _inter(vh.textSecondary, 10.9, FontWeight.w400),
+              ),
+            ),
+          ),
+          if (controller.text.isNotEmpty)
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () {
+                controller.clear();
+                onChanged();
+              },
+              child: Padding(
+                padding: const EdgeInsets.all(8),
+                child: Icon(
+                  Icons.close_rounded,
+                  size: 16,
+                  color: vh.textSecondary,
+                  semanticLabel: 'Clear search',
+                ),
               ),
             ),
         ],
@@ -75,6 +489,248 @@ class FollowingScreen extends ConsumerWidget {
     );
   }
 }
+
+class _FollowChip extends StatelessWidget {
+  const _FollowChip({
+    required this.filter,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final _FollowFilter filter;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final vh = context.vh;
+    final color = selected ? vh.white : vh.textPrimary;
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: Material(
+        color: selected ? vh.brandBlue : vh.bgSurfaceBlue,
+        borderRadius: BorderRadius.circular(15),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 30),
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: Row(
+              children: [
+                Icon(filter.icon, size: 13, color: color),
+                const SizedBox(width: 3),
+                Text(
+                  filter.label,
+                  style: _inter(color, 10.6, FontWeight.w600),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PersonRow extends StatelessWidget {
+  const _PersonRow({
+    required this.person,
+    required this.followed,
+    required this.confirming,
+    required this.onButton,
+    required this.onOpen,
+  });
+
+  final _Person person;
+  final bool followed;
+  final bool confirming;
+  final VoidCallback onButton;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final vh = context.vh;
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 90),
+      child: Row(
+        children: [
+          Expanded(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: onOpen,
+              child: Row(
+                children: [
+                  _avatar(vh),
+                  const SizedBox(width: 10),
+                  Expanded(child: _info(vh)),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          _button(vh),
+        ],
+      ),
+    );
+  }
+
+  Widget _avatar(VhColors vh) {
+    return SizedBox.square(
+      dimension: 56,
+      child: Stack(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(2),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: person.verified ? const Color(0xFFF5A624) : vh.border,
+                width: 2,
+              ),
+            ),
+            child: VhAvatar(
+              image: person.photo,
+              initials: person.name,
+              size: 48,
+            ),
+          ),
+          if (person.online)
+            Positioned(
+              left: 41,
+              top: 41,
+              child: Container(
+                width: 12,
+                height: 12,
+                decoration: BoxDecoration(
+                  color: const Color(0xFF22C55E),
+                  shape: BoxShape.circle,
+                  border: Border.all(color: vh.bgBase, width: 2),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _info(VhColors vh) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Flexible(
+              child: Text(
+                person.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: _inter(vh.textPrimary, 12.4, FontWeight.w700),
+              ),
+            ),
+            if (person.verified) ...[
+              const SizedBox(width: 3),
+              Icon(Icons.check_circle, size: 13, color: vh.brandBlue),
+            ],
+          ],
+        ),
+        const SizedBox(height: 1),
+        Text.rich(
+          TextSpan(
+            text: '${person.handle}  ',
+            style: _inter(vh.textSecondary, 9.4, FontWeight.w400),
+            children: [
+              TextSpan(
+                text: person.role,
+                style: _inter(vh.brandBlue, 9.4, FontWeight.w500),
+              ),
+            ],
+          ),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+        const SizedBox(height: 1),
+        Row(
+          children: [
+            Icon(Icons.people, size: 10, color: vh.textSecondary),
+            const SizedBox(width: 2),
+            Flexible(
+              child: Text(
+                '${person.mutual} mutual followers',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: _inter(vh.textSecondary, 8.6, FontWeight.w400),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _button(VhColors vh) {
+    final (label, icon, color, background) = !followed
+        ? ('Follow', Icons.person_add, vh.white, vh.brandBlue)
+        : confirming
+            ? (
+                'Unfollow',
+                Icons.check_rounded,
+                vh.liveRed,
+                vh.liveRed.withValues(alpha: 0.11),
+              )
+            : (
+                'Following',
+                Icons.check_rounded,
+                vh.brandBlue,
+                vh.bgSurfaceBlue,
+              );
+
+    return Semantics(
+      button: true,
+      label: '$label ${person.name}',
+      excludeSemantics: true,
+      onTap: onButton,
+      child: Material(
+        type: MaterialType.transparency,
+        child: Ink(
+          decoration: BoxDecoration(
+            color: followed ? background : null,
+            gradient: followed
+                ? null
+                : const LinearGradient(
+                    colors: [Color(0xFF0B3BD0), Color(0xFF1F6EFF)],
+                  ),
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(14),
+            onTap: onButton,
+            child: Container(
+              constraints: BoxConstraints(
+                minWidth: followed ? 82 : 74,
+                minHeight: 28,
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(icon, size: 11, color: color),
+                  const SizedBox(width: 3),
+                  Text(label, style: _inter(color, 9.1, FontWeight.w700)),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// -------------------------------------------------------------------- Music
 
 class MusicScreen extends ConsumerWidget {
   const MusicScreen({super.key});
@@ -333,7 +989,7 @@ class AnalyticsScreen extends ConsumerWidget {
                   title: 'Top post',
                   subtitle: 'DJ King Zino post · 3.2K likes',
                   icon: Icons.trending_up,
-                  onTap: () => context.push(Routes.home),
+                  onTap: () => context.go(Routes.home),
                 ),
                 VhListTile(
                   title: 'Wallet earnings',

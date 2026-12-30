@@ -118,7 +118,7 @@ class _Header extends ConsumerWidget {
       height: 44,
       child: Row(
         children: [
-          Image.asset('assets/images/logow.png', width: 40, height: 40,),
+          Image.asset('assets/images/logob.png', width: 40, height: 40,),
           const VhLogo(
             size: 34,
             showTagline: true,

@@ -7,17 +7,44 @@ import '../domain/wallet_models.dart';
 class WalletSeed {
   const WalletSeed._();
 
-  static const num startingCash = 1250000;
-  static const num startingCoins = 12500;
+  static const num startingCash = 125750;
+  static const num startingCoins = 8750;
 
   static const List<WalletTransaction> transactions = [
+    WalletTransaction(
+      id: 't-gift',
+      title: 'Gift from Ada Vibes',
+      subtitle: 'Cash gift',
+      amount: 5000,
+      isCredit: true,
+      time: 'Dec 15 · 7:45 PM',
+      category: 'Cash',
+    ),
+    WalletTransaction(
+      id: 't-contest',
+      title: 'Contest Prize – VR Music',
+      subtitle: 'Contest reward',
+      amount: 10000,
+      isCredit: true,
+      time: 'Dec 12 · 9:15 PM',
+      category: 'V-Coin',
+    ),
+    WalletTransaction(
+      id: 't-coins',
+      title: 'Purchase: 2,000 Coins',
+      subtitle: 'Paid from wallet cash',
+      amount: 2000,
+      isCredit: false,
+      time: 'Dec 10 · 11:32 AM',
+      category: 'Cash',
+    ),
     WalletTransaction(
       id: 't1',
       title: 'Airtime top-up',
       subtitle: 'MTN · 0801 234 5678',
       amount: 1000,
       isCredit: false,
-      time: 'Today, 10:24 AM',
+      time: 'Dec 9 · 10:24 AM',
       category: 'Bills',
     ),
     WalletTransaction(
@@ -26,7 +53,7 @@ class WalletSeed {
       subtitle: 'From Ada Vibes · Golden Mic',
       amount: 500,
       isCredit: true,
-      time: 'Today, 9:02 AM',
+      time: 'Dec 9 · 9:02 AM',
       category: 'V-Coin',
     ),
     WalletTransaction(
@@ -35,7 +62,7 @@ class WalletSeed {
       subtitle: 'Bank transfer · GTBank',
       amount: 250000,
       isCredit: true,
-      time: 'Yesterday, 6:45 PM',
+      time: 'Dec 8 · 6:45 PM',
       category: 'Cash',
     ),
     WalletTransaction(
@@ -44,7 +71,7 @@ class WalletSeed {
       subtitle: 'Vocalhive transfer',
       amount: 50000,
       isCredit: false,
-      time: 'Yesterday, 2:10 PM',
+      time: 'Dec 8 · 2:10 PM',
       category: 'Transfer',
     ),
   ];

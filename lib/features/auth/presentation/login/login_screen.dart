@@ -108,7 +108,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           children: [
             _BackCircle(onTap: () => context.canPop() ? context.pop() : context.go(Routes.welcome)),
             const Spacer(),
-            Image.asset('assets/images/logow.png', width: 60, height: 60,)
+            Image.asset('assets/images/logob.png', width: 60, height: 60,)
             //const VhLogo(size: 38, showWordmark: false, showTagline: false, tile: false),
           ],
         ),

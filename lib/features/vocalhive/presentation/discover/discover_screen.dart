@@ -261,7 +261,7 @@ class _Header extends StatelessWidget {
             width: 38,
             height: 38,          
             child: Image.asset(
-              'assets/images/logow.png',
+              'assets/images/logob.png',
               fit: BoxFit.contain,
               excludeFromSemantics: true,
             ),
