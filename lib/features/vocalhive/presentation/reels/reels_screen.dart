@@ -98,7 +98,7 @@ class _ReelsScreenState extends ConsumerState<ReelsScreen> {
         backgroundColor: _bar,
         bottomNavigationBar: VhBottomNav(
           dark: true,
-          currentIndex: 1,
+          currentIndex: 0,
           onTap: _openTab,
           onCreate: () => showCreateSheet(context),
         ),

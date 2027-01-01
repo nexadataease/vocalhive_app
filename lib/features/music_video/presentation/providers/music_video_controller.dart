@@ -102,7 +102,7 @@ class MusicVideoController extends Notifier<VideoGenState> {
       );
       return false;
     }
-    wallet.spendCoins(state.cost, reason: 'Music video · ${state.track.title}');
+    if (!wallet.spendCoins(state.cost, reason: 'Music video · ${state.track.title}')) return false;
     state = state.copyWith(
       step: VideoStep.processing,
       clearError: true,

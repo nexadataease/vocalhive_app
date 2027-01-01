@@ -15,7 +15,7 @@ import '../../data/home_seed.dart';
 import '../providers/feed_controller.dart';
 
 /// The concert photo from Figma, also used by Add Story.
-const _concertPhoto = 'assets/images/story-concert.jpg';
+const _concertPhoto = 'assets/images/story-concert.png';
 
 /// Sample photos to pick from until the real gallery is connected.
 const _samplePhotos = [
@@ -140,7 +140,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
           audience: _audience,
         );
     ref.read(_draftProvider.notifier).clear();
-    context.go(Routes.home);
+    context.go(Routes.discover);
   }
 
   void _saveDraft() {
@@ -157,7 +157,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
           ),
         );
     _notify('Draft kept until you close the app.');
-    context.go(Routes.home);
+    context.go(Routes.discover);
   }
 
   Future<void> _addPhoto() async {

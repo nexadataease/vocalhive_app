@@ -1,8 +1,18 @@
 // Auth domain models. Fields are parsed defensively (see flutter.md 7.2).
-// Backend contract: apps/api/src/modules/iam (admin auth).
 
-class AdminUser {
-  const AdminUser({
+/// The person's details, whichever name the server gives them.
+MemberUser? _memberFrom(Map<String, dynamic> json) {
+  for (final key in const ['member', 'user', 'admin']) {
+    final value = json[key];
+    if (value is Map) {
+      return MemberUser.fromJson(Map<String, dynamic>.from(value));
+    }
+  }
+  return null;
+}
+
+class MemberUser {
+  const MemberUser({
     required this.id,
     required this.email,
     required this.fullName,
@@ -20,8 +30,8 @@ class AdminUser {
   final List<String> roles;
   final List<String> permissions;
 
-  factory AdminUser.fromJson(Map<String, dynamic> json) {
-    return AdminUser(
+  factory MemberUser.fromJson(Map<String, dynamic> json) {
+    return MemberUser(
       id: _str(json['id']),
       email: _str(json['email']),
       fullName: _str(json['fullName'], fallback: 'Vocalhive member'),
@@ -55,14 +65,20 @@ class AuthTokens {
     required this.refreshToken,
     this.accessTokenExpiresIn,
     this.refreshTokenExpiresIn,
-    this.admin,
+    this.member,
   });
 
   final String accessToken;
   final String refreshToken;
   final int? accessTokenExpiresIn;
   final int? refreshTokenExpiresIn;
-  final AdminUser? admin;
+
+  /// Null when the server sends tokens without the person's details.
+  final MemberUser? member;
+
+  // Other names for [member], so older code keeps working.
+  MemberUser? get user => member;
+  MemberUser? get admin => member;
 
   factory AuthTokens.fromJson(Map<String, dynamic> json) {
     return AuthTokens(
@@ -74,40 +90,46 @@ class AuthTokens {
       refreshTokenExpiresIn: json['refreshTokenExpiresIn'] is num
           ? (json['refreshTokenExpiresIn'] as num).toInt()
           : null,
-      admin: json['admin'] is Map
-          ? AdminUser.fromJson(Map<String, dynamic>.from(json['admin'] as Map))
-          : null,
+      member: _memberFrom(json),
     );
   }
 }
 
-class AdminSession {
-  const AdminSession({
-    required this.admin,
+class MemberSession {
+  const MemberSession({
+    required this.member,
     this.permissions = const [],
     this.sessionId,
     this.twoFactorEnabled = false,
   });
 
-  final AdminUser admin;
+  /// Always present: this class is only for someone who is signed in.
+  final MemberUser member;
   final List<String> permissions;
   final String? sessionId;
   final bool twoFactorEnabled;
 
-  factory AdminSession.fromJson(Map<String, dynamic> json) {
+  // Other names for [member], so older code keeps working.
+  MemberUser get user => member;
+  MemberUser get admin => member;
+
+  factory MemberSession.fromJson(Map<String, dynamic> json) {
     final permissions = json['permissions'] is List
         ? (json['permissions'] as List).map((e) => e.toString()).toList()
         : const <String>[];
-    return AdminSession(
-      admin: json['admin'] is Map
-          ? AdminUser.fromJson(Map<String, dynamic>.from(json['admin'] as Map))
-          : const AdminUser(id: '', email: '', fullName: 'Vocalhive member', status: 'active'),
+    return MemberSession(
+      // Some servers send the details directly, without a wrapper.
+      member: _memberFrom(json) ?? MemberUser.fromJson(json),
       permissions: permissions,
       sessionId: json['sessionId'] is String ? json['sessionId'] as String : null,
       twoFactorEnabled: json['twoFactorEnabled'] == true,
     );
   }
 }
+
+// The old class names, so files that still use them keep working.
+typedef AdminUser = MemberUser;
+typedef AdminSession = MemberSession;
 
 sealed class AuthState {
   const AuthState();
@@ -123,5 +145,5 @@ class AuthUnauthenticated extends AuthState {
 
 class AuthAuthenticated extends AuthState {
   const AuthAuthenticated(this.session);
-  final AdminSession session;
+  final MemberSession session;
 }

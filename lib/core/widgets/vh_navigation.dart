@@ -30,16 +30,18 @@ class VhBottomNav extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final vh = context.vh;
+    final darkMode = Theme.of(context).brightness == Brightness.dark;
     return Container(
       decoration: BoxDecoration(
         color: dark ? const Color(0xFF081129) : vh.bgBase,
-        border: dark ? null : Border(top: BorderSide(color: vh.border)),
         boxShadow: [
           if (!dark)
             BoxShadow(
-              color: vh.brandNavyDeep.withValues(alpha: 0.06),
-              blurRadius: 18,
-              offset: const Offset(0, -4),
+              color: darkMode
+                  ? Colors.black.withValues(alpha: 0.55)
+                  : const Color(0xFF0B1F4B).withValues(alpha: 0.16),
+              blurRadius: 20,
+              offset: const Offset(0, -5),
             ),
         ],
       ),

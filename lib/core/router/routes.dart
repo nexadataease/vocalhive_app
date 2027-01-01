@@ -8,7 +8,7 @@ class Routes {
   static const signUp = '/signup';
   static const login = '/login';
 
-  // Vocalhive shell branches
+  // Vocalhive shell branches. Home shows DiscoverScreen, Discover shows the Community feed.
   static const home = '/home';
   static const discover = '/discover';
   static const contests = '/contests';
@@ -22,6 +22,7 @@ class Routes {
   static const addStory = '/add-story';
   static const story = '/story';
   static const reels = '/reels';
+  static const trending = '/trending';
   static const live = '/live';
   static const liveViewer = '/live/:id';
   static const messages = '/messages';

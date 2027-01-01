@@ -1,23 +1,25 @@
-// Auth repository interface. A later backend contract swap is a one-file change here
-// plus in data/auth_repository_impl.dart.
+// Auth repository interface.
 import 'auth_models.dart';
 
 abstract class AuthRepository {
-  /// Stores tokens after login or refresh.
-  Future<AuthTokens> login(String email, String password, {String? totpCode, String? recoveryCode});
+  /// Creates the account and stores its tokens.
+  Future<void> register({
+    required String fullName,
+    required String email,
+    required String password,
+    String? phone,
+    String? dateOfBirth,
+  });
 
-  /// Rotates the refresh token. Throws when the token is invalid or reused.
+  /// [identifier] is an e-mail address or a phone number.
+  Future<AuthTokens> login(String identifier, String password);
+
+  /// Rotates the refresh token. Calls made at the same time share one request.
   Future<AuthTokens> refresh();
 
-  Future<AdminSession> me();
+  Future<MemberSession> me();
 
   Future<void> logout();
-
-  Future<void> acceptInvitation({
-    required String token,
-    required String fullName,
-    required String password,
-  });
 
   Future<bool> hasAccessToken();
 

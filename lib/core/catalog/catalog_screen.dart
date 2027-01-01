@@ -29,7 +29,7 @@ const moduleInfos = <String, ModuleInfo>{
   'studio': ModuleInfo('studio', 'Vocal Studio', Routes.studio, 'Vocalstudio'),
   'distribution': ModuleInfo('distribution', 'Music Distribution', Routes.distribution, 'Vocalstudio'),
   'mixhive': ModuleInfo('mixhive', 'Mixhive', Routes.mixhiveHome, 'Mixhive'),
-  'vocalhive': ModuleInfo('vocalhive', 'Vocalhive Community', Routes.home, 'Vocalhive'),
+  'vocalhive': ModuleInfo('vocalhive', 'Vocalhive Community', Routes.discover, 'Vocalhive'),
 };
 
 /// All named frames that belong to a module key.

@@ -52,6 +52,7 @@ class GiftingController extends Notifier<GiftingState> {
   bool sendGift(String giftId, String recipient, {String note = ''}) {
     final gift = GiftSeed.byId(giftId);
     final wallet = ref.read(walletControllerProvider.notifier);
+    if (wallet.refuseWhenLive()) return false;
     final ok = wallet.spendCoins(gift.coins, reason: '${gift.name} to $recipient');
     if (!ok) {
       state = state.copyWith(

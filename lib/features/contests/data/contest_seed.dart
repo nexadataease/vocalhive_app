@@ -2,9 +2,24 @@
 // VR Music Contest C01-C81: eight stages, contestants, leaderboard, prizes, rules.
 import '../../../core/widgets/vh_contest.dart';
 import '../../vocalhive/data/home_seed.dart';
+import '../domain/contest_models.dart';
 
 class ContestSeed {
   const ContestSeed._();
+
+  static const info = ContestInfo(
+    season: season,
+    title: title,
+    tagline: tagline,
+    prizePool: '₦8,000,000',
+    stages: stages,
+    prizes: prizes,
+    rules: rules,
+    judges: judges,
+    contestants: contestants,
+    registrationOpen: true,
+    resultsPublished: true,
+  );
 
   static const season = 'Season 3 · 2027';
   static const title = 'Vocalhive VR Music Contest';

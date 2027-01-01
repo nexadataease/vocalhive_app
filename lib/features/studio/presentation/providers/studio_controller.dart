@@ -225,7 +225,7 @@ class MusicGenController extends Notifier<MusicGenState> {
       );
       return false;
     }
-    ref.read(walletControllerProvider.notifier).spendCoins(state.cost, reason: 'Music generation');
+    if (!ref.read(walletControllerProvider.notifier).spendCoins(state.cost, reason: 'Music generation')) return false;
     state = state.copyWith(step: GenStep.progress, clearError: true);
     return true;
   }

@@ -1,6 +1,15 @@
 // Wallet domain models (W01-W66).
 import 'package:flutter/material.dart';
 
+import '../../../core/utils/formatters.dart';
+
+/// The backend sends money as whole minor units in a string: kobo for NGN, coins for VCOIN.
+num amountFromMinor(Object? value, String currency) {
+  final minor = int.parse(value.toString());
+  if (currency == 'VCOIN') return minor;
+  return minor % 100 == 0 ? minor ~/ 100 : minor / 100;
+}
+
 class WalletTransaction {
   const WalletTransaction({
     required this.id,
@@ -20,8 +29,24 @@ class WalletTransaction {
   final String time;
   final String category;
 
+  /// One row of GET /api/v1/app/wallet/transactions.
+  factory WalletTransaction.fromJson(Map<String, dynamic> json) {
+    final status = json['status']?.toString() ?? 'completed';
+    final reference = json['subtitle']?.toString() ?? '';
+    final created = DateTime.tryParse(json['createdAt']?.toString() ?? '');
+    return WalletTransaction(
+      id: json['id'].toString(),
+      title: json['title']?.toString() ?? 'Wallet transaction',
+      subtitle: status == 'completed' ? reference : '$reference · $status',
+      amount: amountFromMinor(json['amountMinor'], json['currency']?.toString() ?? 'NGN'),
+      isCredit: json['direction'] == 'credit',
+      time: created == null ? '' : VhFormat.dateTime(created),
+      category: json['category']?.toString() ?? 'Cash',
+    );
+  }
+
   String get signedAmount =>
-      '${isCredit ? '+' : '-'}${category == 'V-Coin' ? '$amount coins' : '₦$amount'}';
+      '${isCredit ? '+' : '-'}${category == 'V-Coin' ? '${VhFormat.thousands(amount)} coins' : VhFormat.naira(amount)}';
 }
 
 class BillPlan {
@@ -125,6 +150,11 @@ class WalletState {
     this.pinHash,
     this.pinAttempts = 0,
     this.pinLocked = false,
+    this.isLive = false,
+    this.loading = false,
+    this.loaded = true,
+    this.error,
+    this.blockedCount = 0,
   });
 
   final num cash;
@@ -137,6 +167,17 @@ class WalletState {
   final int pinAttempts;
   final bool pinLocked;
 
+  /// True when the balances come from the backend, false for demo data.
+  final bool isLive;
+  final bool loading;
+
+  /// False until the first answer from the backend arrives.
+  final bool loaded;
+  final String? error;
+
+  /// Goes up each time a payment is refused because it has no backend yet.
+  final int blockedCount;
+
   bool get hasPin => pinHash != null;
 
   WalletState copyWith({
@@ -147,6 +188,11 @@ class WalletState {
     String? pinHash,
     int? pinAttempts,
     bool? pinLocked,
+    bool? loading,
+    bool? loaded,
+    String? error,
+    bool clearError = false,
+    int? blockedCount,
   }) {
     return WalletState(
       cash: cash ?? this.cash,
@@ -156,6 +202,11 @@ class WalletState {
       pinHash: pinHash ?? this.pinHash,
       pinAttempts: pinAttempts ?? this.pinAttempts,
       pinLocked: pinLocked ?? this.pinLocked,
+      isLive: isLive,
+      loading: loading ?? this.loading,
+      loaded: loaded ?? this.loaded,
+      error: clearError ? null : (error ?? this.error),
+      blockedCount: blockedCount ?? this.blockedCount,
     );
   }
 }

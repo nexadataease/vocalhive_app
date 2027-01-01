@@ -20,6 +20,8 @@ import '../../../../core/widgets/vh_navigation.dart';
 import '../../../../core/widgets/vh_surfaces.dart';
 import '../../../../core/widgets/vh_text_field.dart';
 import '../../../vocalhive/data/home_seed.dart';
+import '../../../../core/network/api_error.dart';
+import '../../../auth/presentation/auth_controller.dart';
 import '../../data/contest_seed.dart';
 import '../providers/contest_controller.dart';
 
@@ -33,9 +35,10 @@ class ContestHomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final vh = context.vh;
     final state = ref.watch(contestControllerProvider);
-    final next = ContestSeed.stages.firstWhere(
+    if (!state.ready) return const _ContestUnavailable(title: 'VR Music Contest');
+    final next = state.info.stages.firstWhere(
       (s) => s.number == state.selectedStage,
-      orElse: () => ContestSeed.stages.first,
+      orElse: () => state.info.stages.first,
     );
     final top = state.leaderboard.take(3).toList();
 
@@ -52,13 +55,13 @@ class ContestHomeScreen extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text('VR Music Contest', style: VhTypography.h1(vh.textPrimary)),
-                      Text(ContestSeed.season, style: VhTypography.caption(vh.textSecondary)),
+                      Text(state.info.season, style: VhTypography.caption(vh.textSecondary)),
                     ],
                   ),
                 ),
                 VhIconButton(
                   icon: Icons.notifications_none_rounded,
-                  badge: 3,
+                  badge: state.isLive ? null : 3,
                   onPressed: () => context.push('/contests/screen/C52'),
                   semanticLabel: 'Contest notifications',
                 ),
@@ -84,15 +87,15 @@ class ContestHomeScreen extends ConsumerWidget {
                     child: Text('C01 · Contest Home Dashboard', style: VhTypography.badge(vh.brandGold)),
                   ),
                   const SizedBox(height: 10),
-                  Text(ContestSeed.title, style: VhTypography.h2(vh.white)),
+                  Text(state.info.title, style: VhTypography.h2(vh.white)),
                   const SizedBox(height: 6),
-                  Text(ContestSeed.tagline, style: VhTypography.body(vh.white.withValues(alpha: 0.85))),
+                  Text(state.info.tagline, style: VhTypography.body(vh.white.withValues(alpha: 0.85))),
                   const SizedBox(height: 12),
                   Row(
                     children: [
                       Icon(Icons.toll_rounded, color: vh.brandGold, size: 18),
                       const SizedBox(width: 6),
-                      Text('₦8,000,000 prize pool', style: VhTypography.bodyStrong(vh.white)),
+                      Text('${state.info.prizePool} prize pool', style: VhTypography.bodyStrong(vh.white)),
                     ],
                   ),
                   const SizedBox(height: 14),
@@ -173,7 +176,7 @@ class ContestHomeScreen extends ConsumerWidget {
               onAction: () => context.push(Routes.contestLeaderboard),
             ),
             const SizedBox(height: 8),
-            LeaderboardList(entries: top, showVotes: false),
+            _Standings(entries: top, showVotes: false),
             const SizedBox(height: 10),
             VhCard(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
@@ -190,6 +193,51 @@ class ContestHomeScreen extends ConsumerWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _Standings extends ConsumerWidget {
+  const _Standings({required this.entries, this.showVotes = true});
+  final List<LeadershipEntry> entries;
+  final bool showVotes;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final published = ref.watch(contestControllerProvider).info.resultsPublished;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (!published)
+          const Padding(
+            padding: EdgeInsets.only(bottom: 10),
+            child: VhBanner(isError: false, message: 'Scores appear here after the judges publish them.'),
+          ),
+        LeaderboardList(entries: entries, showVotes: showVotes, showScores: published),
+      ],
+    );
+  }
+}
+
+/// Shown while the contest loads, after an error, or when none is published.
+class _ContestUnavailable extends ConsumerWidget {
+  const _ContestUnavailable({required this.title});
+  final String title;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final state = ref.watch(contestControllerProvider);
+    return Scaffold(
+      appBar: VhTopBar(title: title, showBack: context.canPop()),
+      body: state.loading
+          ? const Center(child: CircularProgressIndicator())
+          : VhEmptyState(
+              title: state.error == null ? 'No contest right now' : 'Could not load the contest',
+              message: state.error ?? 'The next season appears here when it opens.',
+              icon: Icons.emoji_events_outlined,
+              actionLabel: 'Refresh',
+              onAction: ref.read(contestControllerProvider.notifier).refresh,
+            ),
     );
   }
 }
@@ -228,13 +276,14 @@ class ContestJourneyScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(contestControllerProvider);
+    if (!state.ready) return const _ContestUnavailable(title: 'Eight-Stage Journey');
     return Scaffold(
       appBar: const VhTopBar(title: 'Eight-Stage Journey', subtitle: 'C03 · Eight-Stage Journey'),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
           StageTimeline(
-            stages: ContestSeed.stages,
+            stages: state.info.stages,
             currentStage: state.selectedStage,
             onTap: (n) => context.push('/contests/stage/$n'),
           ),
@@ -254,13 +303,23 @@ class ContestStageScreen extends ConsumerWidget {
   const ContestStageScreen({super.key, required this.stage});
   final int stage;
 
+  /// Demo mode moves the "current stage" marker; with a real contest it only opens the page.
+  static void _open(BuildContext context, ContestController controller, ContestState state, int number) {
+    if (state.isLive) {
+      context.pushReplacement('/contests/stage/$number');
+    } else {
+      controller.selectStage(number);
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final vh = context.vh;
     final state = ref.watch(contestControllerProvider);
+    if (!state.ready) return const _ContestUnavailable(title: 'Stage');
     final controller = ref.read(contestControllerProvider.notifier);
-    final index = (stage - 1).clamp(0, ContestSeed.stages.length - 1);
-    final info = ContestSeed.stages[index];
+    final index = (stage - 1).clamp(0, state.info.stages.length - 1);
+    final info = state.info.stages[index];
     final isSelected = state.selectedStage == info.number;
 
     return Scaffold(
@@ -292,8 +351,8 @@ class ContestStageScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 14),
           if (isSelected)
-            const VhBanner(isError: false, message: 'This is your current stage.')
-          else
+            const VhBanner(isError: false, message: 'This is the current stage.')
+          else if (!state.isLive)
             VhPrimaryButton(
               label: 'Set as my current stage',
               onPressed: () => controller.selectStage(info.number),
@@ -304,14 +363,14 @@ class ContestStageScreen extends ConsumerWidget {
               Expanded(
                 child: VhSecondaryButton(
                   label: 'Previous stage',
-                  onPressed: info.number > 1 ? controller.previousStage : null,
+                  onPressed: info.number > 1 ? () => _open(context, controller, state, info.number - 1) : null,
                 ),
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: VhSecondaryButton(
                   label: 'Next stage',
-                  onPressed: info.number < ContestSeed.stages.length ? controller.nextStage : null,
+                  onPressed: info.number < state.info.stages.length ? () => _open(context, controller, state, info.number + 1) : null,
                 ),
               ),
             ],
@@ -320,7 +379,7 @@ class ContestStageScreen extends ConsumerWidget {
           Text('All stages', style: VhTypography.cardTitle(vh.textPrimary)),
           const SizedBox(height: 8),
           StageTimeline(
-            stages: ContestSeed.stages,
+            stages: state.info.stages,
             currentStage: state.selectedStage,
             onTap: (n) => context.push('/contests/stage/$n'),
           ),
@@ -345,7 +404,19 @@ class _ContestRegisterScreenState extends ConsumerState<ContestRegisterScreen> {
   final _genre = TextEditingController();
   final _link = TextEditingController();
   bool _consent = false;
+  bool _submitting = false;
+  String? _banner;
   final Map<String, String> _errors = {};
+
+  @override
+  void initState() {
+    super.initState();
+    final member = ref.read(currentMemberProvider);
+    if (member == null) return;
+    _name.text = member.fullName;
+    _email.text = member.email;
+    _phone.text = member.email ?? '';
+  }
 
   @override
   void dispose() {
@@ -355,7 +426,7 @@ class _ContestRegisterScreenState extends ConsumerState<ContestRegisterScreen> {
     super.dispose();
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     final errors = <String, String>{};
     if (_name.text.trim().length < 3) errors['name'] = 'Enter your stage name.';
     if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(_email.text.trim())) {
@@ -363,16 +434,35 @@ class _ContestRegisterScreenState extends ConsumerState<ContestRegisterScreen> {
     }
     if (_phone.text.trim().length < 10) errors['phone'] = 'Enter a valid phone number.';
     if (_genre.text.trim().isEmpty) errors['genre'] = 'Enter your main genre.';
-    if (_link.text.trim().isEmpty) errors['link'] = 'Paste a link or file name for your audition.';
+    final link = Uri.tryParse(_link.text.trim());
+    final isWebLink = link != null && link.host.isNotEmpty && (link.isScheme('HTTPS') || link.isScheme('HTTP'));
+    if (_link.text.trim().isEmpty || (ref.read(contestControllerProvider).isLive && !isWebLink)) {
+      errors['link'] = 'Paste a full web link to your audition.';
+    }
     if (!_consent) errors['consent'] = 'Accept the consent and contest rules.';
     setState(() {
       _errors
         ..clear()
         ..addAll(errors);
     });
-    if (errors.isEmpty) {
-      ref.read(contestControllerProvider.notifier).markRegistered();
-      context.pushReplacement(Routes.contestDashboard);
+    if (errors.isNotEmpty) return;
+    setState(() {
+      _submitting = true;
+      _banner = null;
+    });
+    try {
+      await ref.read(contestControllerProvider.notifier).register(
+            displayName: _name.text,
+            genre: _genre.text,
+            email: _email.text,
+            phone: _phone.text,
+            auditionUrl: _link.text,
+          );
+      if (mounted) context.pushReplacement(Routes.contestDashboard);
+    } on ApiError catch (e) {
+      if (mounted) setState(() => _banner = e.userMessage);
+    } finally {
+      if (mounted) setState(() => _submitting = false);
     }
   }
 
@@ -380,6 +470,7 @@ class _ContestRegisterScreenState extends ConsumerState<ContestRegisterScreen> {
   Widget build(BuildContext context) {
     final vh = context.vh;
     final state = ref.watch(contestControllerProvider);
+    if (!state.ready) return const _ContestUnavailable(title: 'Register');
     return Scaffold(
       appBar: const VhTopBar(title: 'Register', subtitle: 'C12-C20 · Registration & submission'),
       body: ListView(
@@ -395,6 +486,9 @@ class _ContestRegisterScreenState extends ConsumerState<ContestRegisterScreen> {
               isError: false,
               message: 'Your application is submitted. Track it in the Contestant Dashboard.',
             ),
+          if (!state.applied && !state.info.registrationOpen)
+            const VhBanner(isError: false, message: 'Registration for this contest is closed.'),
+          if (_banner != null) VhBanner(message: _banner!),
           const SizedBox(height: 12),
           VhTextField(controller: _name, label: 'Full name / stage name', hint: 'Ada Vibes', errorText: _errors['name']),
           const SizedBox(height: 12),
@@ -435,7 +529,8 @@ class _ContestRegisterScreenState extends ConsumerState<ContestRegisterScreen> {
           VhPrimaryButton(
             label: state.applied ? 'Application submitted' : 'Submit application',
             icon: Icons.send_rounded,
-            onPressed: state.applied ? null : _submit,
+            loading: _submitting,
+            onPressed: state.applied || !state.info.registrationOpen ? null : _submit,
           ),
           const SizedBox(height: 10),
           VhSecondaryButton(
@@ -456,7 +551,9 @@ class ContestantDashboardScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final vh = context.vh;
     final state = ref.watch(contestControllerProvider);
-    final stage = ContestSeed.stages[state.selectedStage - 1];
+    if (!state.ready) return const _ContestUnavailable(title: 'Contestant Dashboard');
+    final stage = state.info.stages[state.selectedStage - 1];
+    final entry = state.info.registration;
     return Scaffold(
       appBar: const VhTopBar(title: 'Contestant Dashboard', subtitle: 'C21-C27 · Digital ID, status, submissions'),
       body: ListView(
@@ -478,9 +575,9 @@ class ContestantDashboardScreen extends ConsumerWidget {
                     children: [
                       Text('C21 · Contestant Digital ID', style: VhTypography.badge(vh.brandGold)),
                       const SizedBox(height: 4),
-                      Text('Vocalhive Member', style: VhTypography.title(vh.white)),
-                      Text('ID · VH-VRC-2027-0042', style: VhTypography.caption(vh.white.withValues(alpha: 0.85))),
-                      Text('Status · ${state.applied ? 'Under review (C22)' : 'Not registered'}', style: VhTypography.caption(vh.white.withValues(alpha: 0.85))),
+                      Text(entry?.displayName ?? 'Vocalhive Member', style: VhTypography.title(vh.white)),
+                      Text('ID · ${entry?.reference ?? (state.isLive ? 'Not issued yet' : 'VH-VRC-2027-0042')}', style: VhTypography.caption(vh.white.withValues(alpha: 0.85))),
+                      Text('Status · ${entry?.statusLabel ?? (state.applied ? 'Under review (C22)' : 'Not registered')}', style: VhTypography.caption(vh.white.withValues(alpha: 0.85))),
                     ],
                   ),
                 ),
@@ -498,7 +595,7 @@ class ContestantDashboardScreen extends ConsumerWidget {
                 Text('Stage ${stage.number} · ${stage.title}', style: VhTypography.bodyStrong(vh.textPrimary)),
                 Text(stage.dates, style: VhTypography.caption(vh.textSecondary)),
                 const SizedBox(height: 10),
-                VhProgress(value: stage.number / ContestSeed.stages.length),
+                VhProgress(value: stage.number / state.info.stages.length),
               ],
             ),
           ),
@@ -592,6 +689,7 @@ class ContestVotingScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final vh = context.vh;
     final state = ref.watch(contestControllerProvider);
+    if (!state.ready) return const _ContestUnavailable(title: 'Audience Voting');
     final controller = ref.read(contestControllerProvider.notifier);
     final entries = state.leaderboard;
     return Scaffold(
@@ -599,9 +697,11 @@ class ContestVotingScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
-          const VhBanner(
+          VhBanner(
             isError: false,
-            message: 'One audience vote per contestant. Votes are local demo state.',
+            message: state.isLive
+                ? 'Voting is not open in the app yet. These are the approved contestants.'
+                : 'One audience vote per contestant. Votes are local demo state.',
           ),
           const SizedBox(height: 12),
           for (final e in entries)
@@ -635,6 +735,7 @@ class ContestVotingScreen extends ConsumerWidget {
                     VoteButton(
                       voted: controller.hasVoted(e.id),
                       votes: e.votes,
+                      enabled: !state.isLive,
                       onTap: () => controller.vote(e.id),
                     ),
                   ],
@@ -658,6 +759,7 @@ class ContestLeaderboardScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(contestControllerProvider);
+    if (!state.ready) return const _ContestUnavailable(title: 'Leaderboard');
     return Scaffold(
       appBar: const VhTopBar(title: 'Leaderboard', subtitle: 'C44-C45 · Current stage & overall'),
       body: ListView(
@@ -665,7 +767,7 @@ class ContestLeaderboardScreen extends ConsumerWidget {
         children: [
           Text('C45 · Overall Leaderboard & Favourites', style: VhTypography.cardTitle(context.vh.textPrimary)),
           const SizedBox(height: 10),
-          LeaderboardList(entries: state.leaderboard),
+          _Standings(entries: state.leaderboard),
           const SizedBox(height: 10),
           VhCard(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
@@ -689,6 +791,7 @@ class ContestResultsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final vh = context.vh;
     final state = ref.watch(contestControllerProvider);
+    if (!state.ready) return const _ContestUnavailable(title: 'Results');
     final top = state.leaderboard.take(4).toList();
     return Scaffold(
       appBar: const VhTopBar(title: 'Results', subtitle: 'C46-C47 · Qualification & elimination'),
@@ -706,14 +809,15 @@ class ContestResultsScreen extends ConsumerWidget {
               children: [
                 Text('C46 · Stage Results & Qualification Announcement', style: VhTypography.badge(vh.white)),
                 const SizedBox(height: 8),
-                Text('Top 4 advance to the next stage', style: VhTypography.h2(vh.white)),
+                Text(state.isLive ? 'Current standings' : 'Top 4 advance to the next stage', style: VhTypography.h2(vh.white)),
               ],
             ),
           ),
           const SizedBox(height: 14),
-          LeaderboardList(entries: top, showVotes: false),
+          _Standings(entries: top, showVotes: false),
           const SizedBox(height: 10),
-          const VhBanner(
+          if (!state.isLive)
+            const VhBanner(
             isError: false,
             message: 'C47 · Elimination Announcement: contestants below rank 4 for this stage are eliminated in the demo bracket.',
           ),
@@ -722,7 +826,7 @@ class ContestResultsScreen extends ConsumerWidget {
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
             child: Column(
               children: [
-                VhListTile(title: 'Prizes', subtitle: ContestSeed.prizes.map((p) => '${p.$1}: ${p.$2}').join('\n'), icon: Icons.card_giftcard, showChevron: false),
+                VhListTile(title: 'Prizes', subtitle: state.info.prizes.map((p) => '${p.$1}: ${p.$2}').join('\n'), icon: Icons.card_giftcard, showChevron: false),
                 VhListTile(title: 'Grand finale & winner', subtitle: 'C60-C63', icon: Icons.emoji_events_outlined, onTap: () => context.push('/contests/screen/C60')),
                 VhListTile(title: 'Certificates', subtitle: 'C68 · Participation certificate', icon: Icons.workspace_premium_outlined, onTap: () => context.push('/contests/screen/C68')),
               ],
@@ -734,18 +838,20 @@ class ContestResultsScreen extends ConsumerWidget {
   }
 }
 
-class ContestRulesScreen extends StatelessWidget {
+class ContestRulesScreen extends ConsumerWidget {
   const ContestRulesScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final vh = context.vh;
+    final state = ref.watch(contestControllerProvider);
+    if (!state.ready) return const _ContestUnavailable(title: 'Rules & Guidelines');
     return Scaffold(
       appBar: const VhTopBar(title: 'Rules & Guidelines', subtitle: 'C54 · Rules & Guidelines'),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
-          for (var i = 0; i < ContestSeed.rules.length; i++)
+          for (var i = 0; i < state.info.rules.length; i++)
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
               child: VhCard(
@@ -755,7 +861,7 @@ class ContestRulesScreen extends StatelessWidget {
                   children: [
                     Text('${i + 1}.', style: VhTypography.cardTitle(vh.brandBlue)),
                     const SizedBox(width: 10),
-                    Expanded(child: Text(ContestSeed.rules[i], style: VhTypography.body(vh.textPrimary))),
+                    Expanded(child: Text(state.info.rules[i], style: VhTypography.body(vh.textPrimary))),
                   ],
                 ),
               ),
@@ -766,12 +872,13 @@ class ContestRulesScreen extends StatelessWidget {
   }
 }
 
-class ContestSupportScreen extends StatelessWidget {
+class ContestSupportScreen extends ConsumerWidget {
   const ContestSupportScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final vh = context.vh;
+    final state = ref.watch(contestControllerProvider);
     return Scaffold(
       appBar: const VhTopBar(title: 'Contest Support', subtitle: 'C64-C72 · Support, policy & states'),
       body: ListView(
@@ -789,9 +896,12 @@ class ContestSupportScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 14),
-          Text('Contest updates', style: VhTypography.cardTitle(vh.textPrimary)),
-          const SizedBox(height: 8),
-          for (final n in ContestSeed.notifications)
+          if (!state.isLive) ...[
+            Text('Contest updates', style: VhTypography.cardTitle(vh.textPrimary)),
+            const SizedBox(height: 8),
+          ],
+          if (!state.isLive)
+            for (final n in ContestSeed.notifications)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: VhCard(
@@ -821,18 +931,20 @@ class ContestSupportScreen extends StatelessWidget {
   }
 }
 
-class ContestJudgesScreen extends StatelessWidget {
+class ContestJudgesScreen extends ConsumerWidget {
   const ContestJudgesScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final vh = context.vh;
+    final state = ref.watch(contestControllerProvider);
+    if (!state.ready) return const _ContestUnavailable(title: 'Judges\' Dashboard');
     return Scaffold(
       appBar: const VhTopBar(title: "Judges' Dashboard", subtitle: 'C48-C51 · Contest judging'),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
-          for (final j in ContestSeed.judges)
+          for (final j in state.info.judges)
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
               child: VhCard(

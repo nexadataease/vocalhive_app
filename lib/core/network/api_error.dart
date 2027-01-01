@@ -17,6 +17,16 @@ class ApiError implements Exception {
   final Object? details;
   final String? requestId;
 
+  /// The first field message of a VALIDATION_ERROR, otherwise [message].
+  String get userMessage {
+    final list = details;
+    if (code == 'VALIDATION_ERROR' && list is List && list.isNotEmpty) {
+      final first = list.first;
+      if (first is Map && first['message'] is String) return first['message'] as String;
+    }
+    return message;
+  }
+
   bool get isUnauthorized => statusCode == 401;
   bool get isNetwork =>
       code == 'NETWORK_ERROR' || code == 'TIMEOUT_ERROR' || code == 'NETWORK';

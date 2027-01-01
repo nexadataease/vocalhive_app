@@ -2,7 +2,20 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-
+import 'package:vocalhive_app/core/catalog/catalog_screen.dart';
+import 'package:vocalhive_app/core/router/routes.dart';
+import 'package:vocalhive_app/core/theme/app_colors.dart';
+import 'package:vocalhive_app/core/theme/app_typography.dart';
+import 'package:vocalhive_app/core/widgets/vh_buttons.dart';
+import 'package:vocalhive_app/features/vocalhive/presentation/shell/vocalhive_shell.dart';
+import 'package:vocalhive_app/features/vocalhive/presentation/stories/add_story_screen.dart';
+import 'package:vocalhive_app/features/vocalhive/presentation/stories/view_story_screen.dart';
+import 'package:vocalhive_app/features/vocalhive/presentation/trending/trending_screen.dart';
+import 'package:vocalhive_app/features/wallet/presentation/bills/bills_screens.dart';
+import 'package:vocalhive_app/features/wallet/presentation/kyc/kyc_screen.dart';
+import 'package:vocalhive_app/features/wallet/presentation/pin/pin_screen.dart';
+import 'package:vocalhive_app/features/wallet/presentation/wallet_home/wallet_home_screen.dart';
+import '../../features/vocalhive/presentation/shell/more_screen.dart';
 import '../../features/auth/domain/auth_models.dart';
 import '../../features/auth/presentation/auth_controller.dart';
 import '../../features/auth/presentation/login/login_screen.dart';
@@ -32,19 +45,8 @@ import '../../features/vocalhive/presentation/messages/messages_screens.dart';
 import '../../features/vocalhive/presentation/notifications/notifications_screen.dart';
 import '../../features/vocalhive/presentation/profile/profile_screen.dart';
 import '../../features/vocalhive/presentation/reels/reels_screen.dart';
-import '../../features/vocalhive/presentation/shell/more_screen.dart';
-import '../../features/vocalhive/presentation/shell/vocalhive_shell.dart';
-import '../../features/vocalhive/presentation/stories/add_story_screen.dart';
-import '../../features/vocalhive/presentation/stories/view_story_screen.dart';
-import '../../features/wallet/presentation/bills/bills_screens.dart';
-import '../../features/wallet/presentation/kyc/kyc_screen.dart';
-import '../../features/wallet/presentation/pin/pin_screen.dart';
-import '../../features/wallet/presentation/wallet_home/wallet_home_screen.dart';
-import '../catalog/catalog_screen.dart';
-import '../theme/app_colors.dart';
-import '../theme/app_typography.dart';
-import '../widgets/vh_buttons.dart';
-import 'routes.dart';
+import '../../features/vocalhive/presentation/shell/more_screen.dart'  hide MasteringScreen, StudioSettingsScreen, PublishScreen, StudioWalletScreen, StudioLibraryScreen, VoiceStudioScreen, ReferenceAudioScreen;
+
 
 final routerProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier<int>(0);
@@ -76,20 +78,20 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: Routes.login, builder: (_, _) => const LoginScreen()),
 
       // ------------------------------------------------------------------ Vocalhive shell
-      StatefulShellRoute.indexedStack(
+           StatefulShellRoute.indexedStack(
         builder: (_, _, shell) => VocalhiveShell(navigationShell: shell),
         branches: [
           StatefulShellBranch(routes: [
             GoRoute(
               path: Routes.home,
-              builder: (_, _) => const CommunityHomeScreen(),
+              builder: (_, _) => const DiscoverScreen(),
               routes: [
                 GoRoute(path: 'create-post', builder: (_, _) => const CreatePostScreen()),
               ],
             ),
           ]),
           StatefulShellBranch(routes: [
-            GoRoute(path: Routes.discover, builder: (_, _) => const DiscoverScreen()),
+            GoRoute(path: Routes.discover, builder: (_, _) => const CommunityHomeScreen()),
           ]),
           StatefulShellBranch(routes: [
             GoRoute(path: Routes.contests, builder: (_, _) => const ContestHomeScreen()),
@@ -108,6 +110,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: Routes.addStory, builder: (_, _) => const AddStoryScreen()),
       GoRoute(path: Routes.story, builder: (_, _) => const ViewStoryScreen()),
       GoRoute(path: Routes.reels, builder: (_, _) => const ReelsScreen()),
+      GoRoute(path: Routes.trending, builder: (_, _) => const TrendingScreen()),
       GoRoute(path: Routes.live, builder: (_, _) => const LiveScreen()),
       GoRoute(path: Routes.liveViewer, builder: (_, s) => LiveViewerScreen(id: s.pathParameters['id'] ?? '1')),
       GoRoute(path: Routes.messages, builder: (_, _) => const MessagesScreen()),
@@ -231,8 +234,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: Routes.settingsPrivacy, builder: (_, _) => const PrivacyScreen()),
       GoRoute(path: Routes.settingsHelp, builder: (_, _) => const HelpScreen()),
       GoRoute(path: Routes.settingsLegal, builder: (_, _) => const LegalScreen()),
-      GoRoute(path: Routes.settingsScreen, builder: (_, s) => FigmaCatalogScreen(module: 'settings', code: s.pathParameters['code'] ?? '')),
-    ],
+      GoRoute(path: Routes.settingsScreen, builder: (_, s) => settingsScreenFor(s.pathParameters['code'] ?? '', extra: s.extra)),    ],
   );
   return router;
 });

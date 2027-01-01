@@ -128,7 +128,7 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
     return Scaffold(
       backgroundColor: vh.bgBase,
       bottomNavigationBar: VhBottomNav(
-        currentIndex: 1,
+        currentIndex: 0,
         onTap: _openTab,
         onCreate: () => showCreateSheet(context),
       ),

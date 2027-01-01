@@ -11,7 +11,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/vh_navigation.dart';
-import '../../../../core/widgets/vh_surfaces.dart';
+import '../../../auth/presentation/auth_controller.dart';
 import '../providers/feed_controller.dart';
 import '../shell/create_sheet.dart';
 
@@ -31,6 +31,7 @@ const _location = 'Lagos, Nigeria';
 const _posts = 256;
 const _followers = 48700;
 const _followingCount = 412;
+const _plays = '12.4M';
 
 const _images = 'assets/images';
 const _avatar = '$_images/profile-ada.jpg';
@@ -55,6 +56,7 @@ class ProfileScreen extends ConsumerStatefulWidget {
 
 class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   bool _following = true;
+  bool _menuOpen = false;
 
   void _notify(String text) {
     ScaffoldMessenger.of(context)
@@ -87,105 +89,136 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
   void _comment() => _notify('Comments are coming soon.');
 
-  void _showMenu() {
-    Widget option(
-      BuildContext sheet,
-      String title,
-      IconData icon,
-      VoidCallback onTap,
-    ) =>
-        VhListTile(
-          title: title,
-          icon: icon,
-          showChevron: false,
-          onTap: () {
-            Navigator.of(sheet).pop();
-            onTap();
-          },
-        );
+  void _openMenu() => setState(() => _menuOpen = true);
 
-    showVhSheet<void>(
+  void _closeMenu() => setState(() => _menuOpen = false);
+
+  /// Closes the menu, then runs [action].
+  VoidCallback _fromMenu(VoidCallback action) => () {
+        _closeMenu();
+        action();
+      };
+
+  /// The Community feed with only event posts showing.
+  void _openEvents() {
+    ref.read(feedControllerProvider.notifier).setFilter('Events');
+    context.go(Routes.discover);
+  }
+
+  Future<void> _logOut() async {
+    final sure = await showDialog<bool>(
       context: context,
-      builder: (sheet) => VhSheet(
-        title: 'Profile options',
-        child: Column(
-          children: [
-            option(sheet, 'Edit Profile', Icons.edit_outlined,
-                () => context.push(Routes.settingsAccount)),
-            option(sheet, 'Share Profile', Icons.share_outlined, _shareProfile),
-            option(sheet, 'Creator Analytics', Icons.insights_outlined,
-                () => context.push(Routes.analytics)),
-            option(sheet, 'Manage Media', Icons.photo_library_outlined,
-                () => context.push(Routes.media)),
-            option(sheet, 'Settings', Icons.settings_outlined,
-                () => context.push(Routes.settings)),
-          ],
-        ),
+      builder: (dialog) => AlertDialog(
+        title: const Text('Log out?'),
+        content: const Text('You will need to sign in again.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialog).pop(false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialog).pop(true),
+            child: Text(
+              'Log Out',
+              style: TextStyle(color: dialog.vh.liveRed),
+            ),
+          ),
+        ],
       ),
     );
+    if (sure != true) return;
+    await ref.read(authControllerProvider.notifier).logout();
+    if (mounted) context.go(Routes.welcome);
   }
 
   @override
   Widget build(BuildContext context) {
     final vh = context.vh;
-    return MediaQuery.withClampedTextScaling(
-      maxScaleFactor: 1.15,
-      child: Scaffold(
-        backgroundColor: vh.bgBase,
-        bottomNavigationBar: VhBottomNav(
-          currentIndex: 0,
-          onTap: _openTab,
-          onCreate: () => showCreateSheet(context),
-        ),
-        body: SafeArea(
-          bottom: false,
-          child: Column(
+    return PopScope(
+      // The phone's back button closes the menu first.
+      canPop: !_menuOpen,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _closeMenu();
+      },
+      child: MediaQuery.withClampedTextScaling(
+        maxScaleFactor: 1.15,
+        child: Scaffold(
+          backgroundColor: vh.bgBase,
+          bottomNavigationBar: VhBottomNav(
+            currentIndex: _menuOpen ? 3 : 0,
+            onTap: _openTab,
+            onCreate: () => showCreateSheet(context),
+          ),
+          body: Stack(
             children: [
-              _Header(
-                unread: ref.watch(unreadNotificationsProvider),
-                onBack: _back,
-                onAvatar: _showMenu,
-              ),
-              Expanded(
-                child: SingleChildScrollView(
-                  child: Stack(
-                    children: [
-                      const _Cover(),
-                      Container(
-                        margin: const EdgeInsets.only(top: 154),
-                        padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
-                        decoration: BoxDecoration(
-                          color: vh.bgBase,
-                          borderRadius: const BorderRadius.vertical(
-                            top: Radius.circular(28),
-                          ),
-                        ),
-                        child: Column(
+              SafeArea(
+                bottom: false,
+                child: Column(
+                  children: [
+                    _Header(
+                      unread: ref.watch(unreadNotificationsProvider),
+                      onBack: _back,
+                      onAvatar: _openMenu,
+                    ),
+                    Expanded(
+                      child: SingleChildScrollView(
+                        child: Stack(
                           children: [
-                            _Identity(onMore: _showMenu),
-                            const SizedBox(height: 2),
-                            _Stats(
-                              onFollowing: () => context.push(Routes.following),
+                            const _Cover(),
+                            Container(
+                              margin: const EdgeInsets.only(top: 154),
+                              padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+                              decoration: BoxDecoration(
+                                color: vh.bgBase,
+                                borderRadius: const BorderRadius.vertical(
+                                  top: Radius.circular(28),
+                                ),
+                              ),
+                              child: Column(
+                                children: [
+                                  _Identity(onMore: _openMenu),
+                                  const SizedBox(height: 2),
+                                  _Stats(
+                                    onFollowing: () => context.push(Routes.following),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  _Actions(
+                                    following: _following,
+                                    onFollow: () =>
+                                        setState(() => _following = !_following),
+                                    onMessage: () => context.push(Routes.messages),
+                                    onShare: _shareProfile,
+                                    onGift: () => context.push('/gifts/send/g1'),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  const _Tabs(),
+                                  const SizedBox(height: 8),
+                                  _postsGrid(),
+                                ],
+                              ),
                             ),
-                            const SizedBox(height: 6),
-                            _Actions(
-                              following: _following,
-                              onFollow: () =>
-                                  setState(() => _following = !_following),
-                              onMessage: () => context.push(Routes.messages),
-                              onShare: _shareProfile,
-                              onGift: () => context.push('/gifts/send/g1'),
-                            ),
-                            const SizedBox(height: 8),
-                            const _Tabs(),
-                            const SizedBox(height: 8),
-                            _postsGrid(),
+                            const Positioned(left: 16, top: 110, child: _Avatar()),
                           ],
                         ),
                       ),
-                      const Positioned(left: 16, top: 110, child: _Avatar()),
-                    ],
-                  ),
+                    ),
+                  ],
+                ),
+              ),
+              Positioned.fill(
+                child: _ProfileMenu(
+                  open: _menuOpen,
+                  onClose: _closeMenu,
+                  onFollowing: _fromMenu(() => context.push(Routes.following)),
+                  onSettings: _fromMenu(() => context.push(Routes.settings)),
+                  onAnalytics: _fromMenu(() => context.push(Routes.analytics)),
+                  onEditProfile:
+                      _fromMenu(() => context.push(Routes.settingsAccount)),
+                  onCommunities: _fromMenu(() => context.go(Routes.discover)),
+                  onEvents: _fromMenu(_openEvents),
+                  onBadges: _fromMenu(() => _notify('Badges are coming soon.')),
+                  onHelp: _fromMenu(() => context.push(Routes.settingsHelp)),
+                  onLogOut: _fromMenu(_logOut),
                 ),
               ),
             ],
@@ -261,6 +294,618 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           ),
         ),
       ],
+    );
+  }
+}
+
+// ------------------------------------------------------------- Profile menu
+// GS01 · Profile · General Settings Entry — Figma frame 317:6361.
+// Slides up from the three-dot button and stays above the bottom bar.
+// Texts under 8 px in the design are a little larger here, for readability.
+
+class _ProfileMenu extends StatelessWidget {
+  const _ProfileMenu({
+    required this.open,
+    required this.onClose,
+    required this.onFollowing,
+    required this.onSettings,
+    required this.onAnalytics,
+    required this.onEditProfile,
+    required this.onCommunities,
+    required this.onEvents,
+    required this.onBadges,
+    required this.onHelp,
+    required this.onLogOut,
+  });
+
+  final bool open;
+  final VoidCallback onClose;
+  final VoidCallback onFollowing;
+  final VoidCallback onSettings;
+  final VoidCallback onAnalytics;
+  final VoidCallback onEditProfile;
+  final VoidCallback onCommunities;
+  final VoidCallback onEvents;
+  final VoidCallback onBadges;
+  final VoidCallback onHelp;
+  final VoidCallback onLogOut;
+
+  static const _time = Duration(milliseconds: 260);
+
+  @override
+  Widget build(BuildContext context) {
+    final vh = context.vh;
+    return ExcludeSemantics(
+      excluding: !open,
+      child: IgnorePointer(
+        ignoring: !open,
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: Semantics(
+                button: true,
+                label: 'Close menu',
+                child: GestureDetector(
+                  onTap: onClose,
+                  child: AnimatedOpacity(
+                    opacity: open ? 1 : 0,
+                    duration: _time,
+                    child: const ColoredBox(color: Color(0x8A0A1022)),
+                  ),
+                ),
+              ),
+            ),
+            Align(
+              alignment: Alignment.bottomCenter,
+              child: AnimatedSlide(
+                offset: open ? Offset.zero : const Offset(0, 1.2),
+                duration: _time,
+                curve: Curves.easeOutCubic,
+                child: Padding(
+                  // Leaves some of the page visible at the top.
+                  padding: const EdgeInsets.only(top: 72),
+                  child: Material(
+                    color: vh.bgBase,
+                    borderRadius: BorderRadius.circular(24),
+                    clipBehavior: Clip.antiAlias,
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(16, 9, 16, 28),
+                      child: _content(vh),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _content(VhColors vh) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onVerticalDragEnd: (details) {
+            if ((details.primaryVelocity ?? 0) > 100) onClose();
+          },
+          child: Column(
+            children: [
+              Container(
+                width: 48,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: vh.border,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              const SizedBox(height: 5),
+              _identity(vh),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        _MenuCard(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 11),
+            child: Row(
+              children: [
+                _stat(vh, '$_posts', 'Posts'),
+                _line(vh),
+                _stat(vh, VhFormat.compact(_followers), 'Followers'),
+                _line(vh),
+                _stat(vh, '$_followingCount', 'Following', onFollowing),
+                _line(vh),
+                _stat(vh, _plays, 'Plays'),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        _generalSettings(vh),
+        const SizedBox(height: 10),
+        _MenuCard(
+          child: Column(
+            children: [
+              _MenuRow(
+                icon: Icons.bar_chart_rounded,
+                title: 'Analytics',
+                subtitle: 'Performance and audience growth',
+                onTap: onAnalytics,
+              ),
+              Divider(
+                height: 1,
+                thickness: 1,
+                indent: 13,
+                endIndent: 13,
+                color: vh.border,
+              ),
+              _MenuRow(
+                icon: CupertinoIcons.pencil,
+                title: 'Edit Profile',
+                subtitle: 'Name, bio, photo and links',
+                onTap: onEditProfile,
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 13),
+        Text(
+          'Quick Access',
+          style: _inter(vh.textPrimary, 10.5, FontWeight.w700),
+        ),
+        const SizedBox(height: 7),
+        Row(
+          children: [
+            _MenuTile(
+              icon: Icons.grid_view_rounded,
+              label: 'Creator\nDashboard',
+              onTap: onAnalytics,
+            ),
+            const SizedBox(width: 7),
+            _MenuTile(
+              icon: Icons.people,
+              label: 'Communities',
+              onTap: onCommunities,
+            ),
+            const SizedBox(width: 7),
+            _MenuTile(
+              icon: Icons.schedule,
+              label: 'Events',
+              onTap: onEvents,
+            ),
+            const SizedBox(width: 7),
+            _MenuTile(
+              icon: Icons.emoji_events,
+              label: 'Badges',
+              onTap: onBadges,
+            ),
+            const SizedBox(width: 7),
+            _MenuTile(
+              icon: CupertinoIcons.sun_max,
+              label: 'Settings',
+              selected: true,
+              onTap: onSettings,
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        _MenuCard(
+          child: _MenuRow(
+            icon: Icons.help_outline_rounded,
+            title: 'Help Center',
+            subtitle: 'Support, policies and app info',
+            onTap: onHelp,
+          ),
+        ),
+        const SizedBox(height: 8),
+        _MenuCard(
+          child: _MenuRow(
+            icon: Icons.logout_rounded,
+            title: 'Log Out',
+            color: vh.liveRed,
+            onTap: onLogOut,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _identity(VhColors vh) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(width: 2),
+        Container(
+          width: 62,
+          height: 62,
+          padding: const EdgeInsets.all(4),
+          decoration: const BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: LinearGradient(
+              colors: [Color(0xFFF5A50F), Color(0xFFFBBF2F)],
+            ),
+          ),
+          child: Container(
+            padding: const EdgeInsets.all(3),
+            decoration: BoxDecoration(color: vh.bgBase, shape: BoxShape.circle),
+            child: const ClipOval(child: _Photo(_avatar)),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const SizedBox(height: 2),
+              Row(
+                children: [
+                  Flexible(
+                    child: Text(
+                      _name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: _inter(vh.textPrimary, 14, FontWeight.w700),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Icon(Icons.check_circle, size: 13, color: vh.brandBlue),
+                ],
+              ),
+              Text(
+                _handle,
+                style: _inter(vh.textSecondary, 9, FontWeight.w400),
+              ),
+              const SizedBox(height: 5),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+                decoration: BoxDecoration(
+                  color: vh.bgSurfaceBlue,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      CupertinoIcons.music_note_2,
+                      size: 10,
+                      color: vh.brandBlue,
+                    ),
+                    const SizedBox(width: 3),
+                    Text(
+                      'Music Creator',
+                      style: _inter(vh.brandBlue, 8, FontWeight.w600),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 8),
+        Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Material(
+            color: vh.bgSurfaceBlue,
+            borderRadius: BorderRadius.circular(15),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: onClose,
+              child: Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 18, vertical: 9),
+                child: Text(
+                  'View Profile',
+                  style: _inter(vh.brandBlue, 9, FontWeight.w700),
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 4),
+        Semantics(
+          button: true,
+          label: 'Close menu',
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onClose,
+            child: Padding(
+              padding: const EdgeInsets.only(left: 4, top: 9, bottom: 9),
+              child: Container(
+                width: 24,
+                height: 24,
+                decoration: BoxDecoration(
+                  color: vh.bgSurface,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.close_rounded,
+                  size: 14,
+                  color: vh.textSecondary,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _stat(VhColors vh, String value, String label, [VoidCallback? onTap]) {
+    return Expanded(
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Column(
+          children: [
+            Text(value, style: _inter(vh.textPrimary, 11, FontWeight.w700)),
+            const SizedBox(height: 2),
+            Text(label, style: _inter(vh.textSecondary, 8, FontWeight.w400)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _line(VhColors vh) =>
+      Container(width: 1, height: 24, color: vh.border);
+
+  Widget _generalSettings(VhColors vh) {
+    return Semantics(
+      button: true,
+      child: Material(
+        color: vh.bgSurfaceBlue,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: vh.brandBlue, width: 1.3),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onSettings,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 66),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            child: Row(
+              children: [
+                Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(11),
+                    gradient: const LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [Color(0xFF3B82F6), Color(0xFF1A56D0)],
+                    ),
+                  ),
+                  child: const Icon(
+                    CupertinoIcons.sun_max,
+                    size: 18,
+                    color: _white,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              'General Settings',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style:
+                                  _inter(vh.textPrimary, 12, FontWeight.w700),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 7,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(8),
+                              gradient: const LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: [Color(0xFFFDB93B), Color(0xFFF59E0B)],
+                              ),
+                            ),
+                            child: Text(
+                              'NEW',
+                              style: _inter(_navy, 7, FontWeight.w800),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Language, theme, privacy, security & account',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: _inter(vh.textSecondary, 8.5, FontWeight.w400),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Icon(
+                  Icons.chevron_right_rounded,
+                  size: 20,
+                  color: vh.brandBlue,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// White card with a thin outline.
+class _MenuCard extends StatelessWidget {
+  const _MenuCard({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final vh = context.vh;
+    return Material(
+      color: vh.bgBase,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: vh.border),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: child,
+    );
+  }
+}
+
+class _MenuRow extends StatelessWidget {
+  const _MenuRow({
+    required this.icon,
+    required this.title,
+    required this.onTap,
+    this.subtitle,
+    this.color,
+  });
+
+  final IconData icon;
+  final String title;
+  final VoidCallback onTap;
+  final String? subtitle;
+
+  /// Tints the whole row, as on Log Out.
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final vh = context.vh;
+    final details = subtitle;
+    final tint = color;
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(11, 8, 8, 8),
+        child: Row(
+          children: [
+            Container(
+              width: 30,
+              height: 30,
+              decoration: BoxDecoration(
+                color: tint?.withValues(alpha: 0.1) ?? vh.bgSurfaceBlue,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(icon, size: 17, color: tint ?? vh.brandBlue),
+            ),
+            const SizedBox(width: 9),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: _inter(
+                      tint ?? vh.textPrimary,
+                      10.5,
+                      FontWeight.w700,
+                    ),
+                  ),
+                  if (details != null) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      details,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: _inter(vh.textSecondary, 8.5, FontWeight.w400),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            Icon(
+              Icons.chevron_right_rounded,
+              size: 17,
+              color: vh.textSecondary,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _MenuTile extends StatelessWidget {
+  const _MenuTile({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.selected = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) {
+    final vh = context.vh;
+    return Expanded(
+      child: Semantics(
+        button: true,
+        child: Material(
+          color: selected ? vh.bgSurfaceBlue : vh.bgSurface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+            side: selected
+                ? BorderSide(color: vh.brandBlue, width: 1.3)
+                : BorderSide.none,
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: SizedBox(
+              height: 66,
+              child: Column(
+                children: [
+                  const SizedBox(height: 11),
+                  Icon(
+                    icon,
+                    size: 22,
+                    color: selected ? vh.brandBlue : vh.textSecondary,
+                  ),
+                  const SizedBox(height: 5),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        label,
+                        textAlign: TextAlign.center,
+                        textScaler: TextScaler.noScaling,
+                        style: _inter(
+                          selected ? vh.textPrimary : vh.textSecondary,
+                          7.8,
+                          selected ? FontWeight.w700 : FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

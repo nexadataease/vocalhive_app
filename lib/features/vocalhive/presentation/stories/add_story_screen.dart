@@ -83,7 +83,7 @@ class _AddStoryScreenState extends ConsumerState<AddStoryScreen> {
     ref.read(storiesProvider.notifier).addStory(_caption);
     ref.read(_draftProvider.notifier).clear();
     _notify('Story added to your story row (this session only).');
-    context.go(Routes.home);
+    context.go(Routes.discover);
   }
 
   void _saveDraft() {
@@ -91,7 +91,7 @@ class _AddStoryScreenState extends ConsumerState<AddStoryScreen> {
         .read(_draftProvider.notifier)
         .save((caption: _caption, audience: _audience));
     _notify('Draft kept until you close the app.');
-    context.go(Routes.home);
+    context.go(Routes.discover);
   }
 
   Future<void> _editCaption({String suffix = ''}) async {
