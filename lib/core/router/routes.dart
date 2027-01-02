@@ -8,7 +8,7 @@ class Routes {
   static const signUp = '/signup';
   static const login = '/login';
 
-  // Vocalhive shell branches
+  // Vocalhive shell branches. Home shows DiscoverScreen, Discover shows the Community feed.
   static const home = '/home';
   static const discover = '/discover';
   static const contests = '/contests';
@@ -22,6 +22,7 @@ class Routes {
   static const addStory = '/add-story';
   static const story = '/story';
   static const reels = '/reels';
+  static const trending = '/trending';
   static const live = '/live';
   static const liveViewer = '/live/:id';
   static const messages = '/messages';
@@ -75,6 +76,10 @@ class Routes {
   static const sendGift = '/gifts/send/:id';
   static const giftHistory = '/gifts/history';
   static const giftLeaderboard = '/gifts/leaderboard';
+  static const giftStatistics = '/gifts/statistics';
+  static const giftEvent = '/gifts/event';
+  static const receivedGift = '/gifts/received';
+  static const creatorGifts = '/gifts/creator';
   static const giftScreen = '/gifts/screen/:code';
 
   // Contests (VR Contest C01-C81)
@@ -108,6 +113,14 @@ class Routes {
   static const musicVideo = '/music-video';
   static const musicVideoCreate = '/music-video/create';
   static const musicVideoLibrary = '/music-video/library';
+  static const musicVideoHistory = '/music-video/history';
+  static const musicVideoStates = '/music-video/states';
+  static const musicVideoMusic = '/music-video/music';
+  static const musicVideoUpload = '/music-video/upload';
+  static const musicVideoReferences = '/music-video/references';
+  static const musicVideoSettings = '/music-video/settings';
+  static const musicVideoLyrics = '/music-video/lyrics';
+  static const musicVideoCost = '/music-video/cost';
   static const musicVideoScreen = '/music-video/screen/:code';
 
   // Vocal Studio (S01-S56)

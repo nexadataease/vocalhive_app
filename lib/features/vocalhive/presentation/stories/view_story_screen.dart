@@ -12,6 +12,9 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/vh_media.dart';
 import '../../../../core/widgets/vh_navigation.dart';
+import '../../../gifting/domain/gift.dart';
+import '../../../gifting/presentation/gallery/gift_screens.dart';
+import '../../../gifting/presentation/gallery/gift_sheets.dart';
 import '../../data/home_seed.dart';
 import '../../domain/models.dart';
 import '../providers/feed_controller.dart';
@@ -219,7 +222,23 @@ class _ViewStoryScreenState extends ConsumerState<ViewStoryScreen>
     _notify('Reply sent to $name.');
   }
 
-  Future<void> _openMore(StoryItem story, String name) async {
+  /// G24 over the story, then G13 once the gift is sent.
+  Future<void> _sendGift(String name, String photo) async {
+    final sent = await sendStoryGift(
+      context,
+      ref,
+      // Photos picked on this phone are not app pictures, so they are left out.
+      to: GiftPerson(
+        name,
+        photo: photo.startsWith('assets/') ? photo : null,
+      ),
+    );
+    if (!mounted) return;
+    if (sent != null) await showGiftSent(context, sent);
+    _play();
+  }
+
+  Future<void> _openMore(StoryItem story, String name, String photo) async {
     _pause();
     final vh = context.vh;
     final choice = await showVhSheet<String>(
@@ -231,11 +250,12 @@ class _ViewStoryScreenState extends ConsumerState<ViewStoryScreen>
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              ListTile(
-                leading: Icon(Icons.card_giftcard, color: vh.brandOrange),
-                title: const Text('Send a gift'),
-                onTap: () => Navigator.of(sheet).pop('gift'),
-              ),
+              if (story.id != 'mine')
+                ListTile(
+                  leading: Icon(Icons.card_giftcard, color: vh.brandOrange),
+                  title: const Text('Send a gift'),
+                  onTap: () => Navigator.of(sheet).pop('gift'),
+                ),
               ListTile(
                 leading: Icon(Icons.copy, color: vh.textSecondary),
                 title: const Text('Copy story details'),
@@ -249,7 +269,7 @@ class _ViewStoryScreenState extends ConsumerState<ViewStoryScreen>
     if (!mounted) return;
     switch (choice) {
       case 'gift':
-        await _open('/gifts/send/${story.id == 'vibes' ? 'g2' : 'g1'}');
+        await _sendGift(name, photo);
       case 'copy':
         await _share(name);
         _play();
@@ -321,7 +341,7 @@ class _ViewStoryScreenState extends ConsumerState<ViewStoryScreen>
                       time: details.time,
                       verified: details.verified,
                       onProfile: () => _open(Routes.profile),
-                      onMore: () => _openMore(story, name),
+                      onMore: () => _openMore(story, name, photo),
                       onClose: _close,
                     ),
                     Expanded(
@@ -449,7 +469,7 @@ class _ViewStoryScreenState extends ConsumerState<ViewStoryScreen>
                   label: 'More options',
                   size: 44,
                   iconSize: 22,
-                  onTap: () => _openMore(story, name),
+                  onTap: () => _openMore(story, name, photo),
                 ),
               ],
             ),

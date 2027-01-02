@@ -57,9 +57,9 @@ class AuthInterceptor extends Interceptor {
   final SessionBridge bridge;
 
   static const _publicPaths = [
+    AppConfig.registerPath,
     AppConfig.loginPath,
     AppConfig.refreshPath,
-    AppConfig.acceptInvitationPath,
   ];
 
   static bool isPublicPath(String path) =>
@@ -103,7 +103,6 @@ class AuthInterceptor extends Interceptor {
       refreshed = false;
     }
     if (!refreshed) {
-      bridge.onExpired?.call();
       handler.next(err);
       return;
     }
@@ -122,6 +121,7 @@ class AuthInterceptor extends Interceptor {
         options: retry.copyWith(
           contentType: request.contentType,
           responseType: request.responseType,
+          extra: {...request.extra, 'vh_retried': true},
         ),
       );
       handler.resolve(response);

@@ -158,25 +158,8 @@ class _CommunityHeading extends StatelessWidget {
     final vh = context.vh;
     return Row(
       children: [
-        Icon(Icons.diversity_3, color: vh.brandBlue, size: 22),
-        const SizedBox(width: 6),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Community',
-                style: VhTypography.h2(vh.textPrimary).copyWith(fontSize: 20, height: 1.1),
-              ),
-              Text(
-                'Connect • Engage • Belong',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: VhTypography.caption(vh.textSecondary).copyWith(fontSize: 11),
-              ),
-            ],
-          ),
-        ),
+        const SizedBox(width: 220),
+        
         _CreatePostPill(onTap: () => context.push(Routes.createPost)),
       ],
     );
@@ -207,13 +190,13 @@ class _CreatePostPill extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(
-                width: 30,
-                height: 30,
+                width: 20,
+                height: 20,
                 
                 child: Icon(Icons.add, size: 18, color: vh.white),
               ),
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 10),
+                padding: const EdgeInsets.symmetric(horizontal: 9),
                 child: Text(
                   'Create Post',
                   style: VhTypography.caption(vh.white).copyWith(

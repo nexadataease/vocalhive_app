@@ -13,6 +13,8 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/vh_inputs.dart';
 import '../../../../core/widgets/vh_navigation.dart';
+import '../../../gifting/domain/gift.dart';
+import '../../../gifting/presentation/gallery/gift_sheets.dart';
 import '../../data/home_seed.dart';
 import '../../domain/models.dart';
 import '../providers/feed_controller.dart';
@@ -128,7 +130,7 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
     return Scaffold(
       backgroundColor: vh.bgBase,
       bottomNavigationBar: VhBottomNav(
-        currentIndex: 1,
+        currentIndex: 0,
         onTap: _openTab,
         onCreate: () => showCreateSheet(context),
       ),
@@ -954,6 +956,34 @@ class _LiveViewerScreenState extends ConsumerState<LiveViewerScreen> {
     _message.clear();
   }
 
+  /// Opens the gifts over the room, then shows the one that was sent.
+  Future<void> _sendGift(LiveStream stream) async {
+    final host = GiftPerson(stream.host, photo: stream.avatarAsset);
+    // DJ rooms have their own gallery (G20) and animation (G21).
+    final dj = stream.category == 'DJs';
+    var again = true;
+    while (again) {
+      final sent = dj
+          ? await showDjGiftSheet(context, to: host)
+          : await showGiftSheet(context, to: host, live: true);
+      if (sent == null || !mounted) return;
+      setState(() {
+        _comments.add(
+          _Comment('You', 'sent ${sent.gift.name} 🎁', HomeSeed.userAvatar,
+              _giftYellow),
+        );
+      });
+      again = await showLiveGift(
+        context,
+        sent: sent,
+        room: '${stream.host} · ${dj ? 'Live DJ' : 'Live Session'}',
+        viewers: '${VhFormat.compact(stream.viewers)} watching',
+        dj: dj,
+      );
+      if (!mounted) return;
+    }
+  }
+
   void _openComments() {
     setState(() => _showChat = true);
     _messageFocus.requestFocus();
@@ -1226,7 +1256,7 @@ class _LiveViewerScreenState extends ConsumerState<LiveViewerScreen> {
                   onTap: () => _share(stream),
                 ),
                 const SizedBox(height: 9),
-                _GiftAction(onTap: () => context.push('/gifts/send/g1')),
+                _GiftAction(onTap: () => _sendGift(stream)),
                 const SizedBox(height: 9),
                 _Action(
                   icon: Icons.visibility,

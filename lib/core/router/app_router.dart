@@ -2,7 +2,20 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-
+import 'package:vocalhive_app/core/catalog/catalog_screen.dart';
+import 'package:vocalhive_app/core/router/routes.dart';
+import 'package:vocalhive_app/core/theme/app_colors.dart';
+import 'package:vocalhive_app/core/theme/app_typography.dart';
+import 'package:vocalhive_app/core/widgets/vh_buttons.dart';
+import 'package:vocalhive_app/features/vocalhive/presentation/shell/vocalhive_shell.dart';
+import 'package:vocalhive_app/features/vocalhive/presentation/stories/add_story_screen.dart';
+import 'package:vocalhive_app/features/vocalhive/presentation/stories/view_story_screen.dart';
+import 'package:vocalhive_app/features/vocalhive/presentation/trending/trending_screen.dart';
+import 'package:vocalhive_app/features/wallet/presentation/bills/bills_screens.dart';
+import 'package:vocalhive_app/features/wallet/presentation/kyc/kyc_screen.dart';
+import 'package:vocalhive_app/features/wallet/presentation/pin/pin_screen.dart';
+import 'package:vocalhive_app/features/wallet/presentation/wallet_home/wallet_home_screen.dart';
+import '../../features/vocalhive/presentation/shell/more_screen.dart';
 import '../../features/auth/domain/auth_models.dart';
 import '../../features/auth/presentation/auth_controller.dart';
 import '../../features/auth/presentation/login/login_screen.dart';
@@ -11,6 +24,9 @@ import '../../features/auth/presentation/splash/splash_screen.dart';
 import '../../features/auth/presentation/welcome/welcome_screen.dart';
 import '../../features/contests/presentation/screens/contest_screens.dart';
 import '../../features/distribution/presentation/screens/distribution_screens.dart';
+import '../../features/gifting/data/gift_seed.dart';
+import '../../features/gifting/domain/gift.dart';
+import '../../features/gifting/presentation/gallery/gift_more_screens.dart';
 import '../../features/gifting/presentation/gallery/gift_screens.dart';
 import '../../features/judges/presentation/screens/judge_screens.dart';
 import '../../features/mixhive/presentation/academy/mixhive_academy_screen.dart';
@@ -19,6 +35,8 @@ import '../../features/mixhive/presentation/extras/mixhive_extras_screens.dart';
 import '../../features/mixhive/presentation/hire_dj/mixhive_hire_dj_screen.dart';
 import '../../features/mixhive/presentation/home/mixhive_home_screens.dart';
 import '../../features/music_video/presentation/screens/music_video_screens.dart';
+import '../../features/music_video/presentation/screens/mv_history_screens.dart';
+import '../../features/music_video/presentation/screens/mv_result_screens.dart';
 import '../../features/settings/presentation/screens/settings_screens.dart';
 import '../../features/studio/presentation/home/studio_home_screen.dart';
 import '../../features/studio/presentation/screens/studio_creative_screens.dart';
@@ -32,48 +50,8 @@ import '../../features/vocalhive/presentation/messages/messages_screens.dart';
 import '../../features/vocalhive/presentation/notifications/notifications_screen.dart';
 import '../../features/vocalhive/presentation/profile/profile_screen.dart';
 import '../../features/vocalhive/presentation/reels/reels_screen.dart';
-import '../../features/vocalhive/presentation/shell/more_screen.dart';
-import '../../features/vocalhive/presentation/shell/vocalhive_shell.dart';
-import '../../features/vocalhive/presentation/stories/add_story_screen.dart';
-import '../../features/vocalhive/presentation/stories/view_story_screen.dart';
-import '../../features/wallet/presentation/bills/bills_screens.dart';
-import '../../features/wallet/presentation/cash_wallet/confirm_send_money_screen.dart';
-import '../../features/wallet/presentation/cash_wallet/send_money_screen.dart';
-import '../../features/wallet/presentation/cash_wallet/send_money_failed_screen.dart';
-import '../../features/wallet/presentation/currency_wallet/add_currency_screen.dart';
-import '../../features/wallet/presentation/currency_wallet/add_money_confirmation_screen.dart';
-import '../../features/wallet/presentation/currency_wallet/add_money_screen.dart';
-import '../../features/wallet/presentation/currency_wallet/add_money_success_screen.dart';
-import '../../features/wallet/presentation/currency_wallet/withdraw_confirmation_screen.dart';
-import '../../features/wallet/presentation/currency_wallet/withdraw_money_screen.dart';
-import '../../features/wallet/presentation/currency_wallet/withdraw_failed_screen.dart';
-import '../../features/wallet/presentation/currency_wallet/withdraw_processing_screen.dart';
-import '../../features/wallet/presentation/currency_wallet/withdraw_success_screen.dart';
-import '../../features/wallet/presentation/currency_wallet/currency_convert_preview_screen.dart';
-import '../../features/wallet/presentation/currency_wallet/currency_convert_success_screen.dart';
-import '../../features/wallet/presentation/currency_wallet/multi_currency_wallet_screen.dart';
-import '../../features/wallet/presentation/currency_wallet/ngn_wallet_details_screen.dart';
-import '../../features/wallet/presentation/currency_wallet/transaction_details_screen.dart';
-import '../../features/wallet/presentation/currency_wallet/transaction_history_screen.dart';
-import '../../features/wallet/presentation/currency_wallet/currency_converter_screen.dart';
-import '../../features/wallet/presentation/cash_wallet/send_money_success_screen.dart';
-import '../../features/wallet/presentation/coin_wallet/buy_coins_screen.dart';
-import '../../features/wallet/presentation/coin_wallet/coin_categories_screen.dart';
-import '../../features/wallet/presentation/coin_wallet/confirm_convert_screen.dart';
-import '../../features/wallet/presentation/coin_wallet/confirm_send_screen.dart';
-import '../../features/wallet/presentation/coin_wallet/confirm_send_success_screen.dart';
-import '../../features/wallet/presentation/coin_wallet/convert_success_screen.dart';
-import '../../features/wallet/presentation/coin_wallet/send_coins_screen.dart';
-import '../../features/wallet/presentation/coin_wallet/convert_coins_screen.dart';
-import '../../features/wallet/presentation/coin_wallet/coin_wallet_screen.dart';
-import '../../features/wallet/presentation/kyc/kyc_screen.dart';
-import '../../features/wallet/presentation/pin/pin_screen.dart';
-import '../../features/wallet/presentation/wallet_home/wallet_home_screen.dart';
-import '../catalog/catalog_screen.dart';
-import '../theme/app_colors.dart';
-import '../theme/app_typography.dart';
-import '../widgets/vh_buttons.dart';
-import 'routes.dart';
+import '../../features/vocalhive/presentation/shell/more_screen.dart'  hide MasteringScreen, StudioSettingsScreen, PublishScreen, StudioWalletScreen, StudioLibraryScreen, VoiceStudioScreen, ReferenceAudioScreen;
+
 
 final routerProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier<int>(0);
@@ -105,20 +83,20 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: Routes.login, builder: (_, _) => const LoginScreen()),
 
       // ------------------------------------------------------------------ Vocalhive shell
-      StatefulShellRoute.indexedStack(
+           StatefulShellRoute.indexedStack(
         builder: (_, _, shell) => VocalhiveShell(navigationShell: shell),
         branches: [
           StatefulShellBranch(routes: [
             GoRoute(
               path: Routes.home,
-              builder: (_, _) => const CommunityHomeScreen(),
+              builder: (_, _) => const DiscoverScreen(),
               routes: [
                 GoRoute(path: 'create-post', builder: (_, _) => const CreatePostScreen()),
               ],
             ),
           ]),
           StatefulShellBranch(routes: [
-            GoRoute(path: Routes.discover, builder: (_, _) => const DiscoverScreen()),
+            GoRoute(path: Routes.discover, builder: (_, _) => const CommunityHomeScreen()),
           ]),
           StatefulShellBranch(routes: [
             GoRoute(path: Routes.contests, builder: (_, _) => const ContestHomeScreen()),
@@ -137,6 +115,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: Routes.addStory, builder: (_, _) => const AddStoryScreen()),
       GoRoute(path: Routes.story, builder: (_, _) => const ViewStoryScreen()),
       GoRoute(path: Routes.reels, builder: (_, _) => const ReelsScreen()),
+      GoRoute(path: Routes.trending, builder: (_, _) => const TrendingScreen()),
       GoRoute(path: Routes.live, builder: (_, _) => const LiveScreen()),
       GoRoute(path: Routes.liveViewer, builder: (_, s) => LiveViewerScreen(id: s.pathParameters['id'] ?? '1')),
       GoRoute(path: Routes.messages, builder: (_, _) => const MessagesScreen()),
@@ -186,9 +165,27 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: Routes.walletScreen, builder: (_, s) => FigmaCatalogScreen(module: 'wallet', code: s.pathParameters['code'] ?? '')),
 
       GoRoute(path: Routes.gifting, builder: (_, _) => const GiftGalleryScreen()),
-      GoRoute(path: Routes.sendGift, builder: (_, s) => SendGiftScreen(giftId: s.pathParameters['id'] ?? 'g1')),
+      GoRoute(path: Routes.sendGift, builder: (_, s) => SendGiftScreen(giftId: s.pathParameters['id'] ?? 'g1', recipient: s.uri.queryParameters['to'])),
       GoRoute(path: Routes.giftHistory, builder: (_, _) => const GiftHistoryScreen()),
       GoRoute(path: Routes.giftLeaderboard, builder: (_, _) => const GiftLeaderboardScreen()),
+      GoRoute(path: Routes.giftStatistics, builder: (_, _) => const GiftStatisticsScreen()),
+      GoRoute(path: Routes.giftEvent, builder: (_, _) => const EventGiftScreen()),
+      GoRoute(path: Routes.creatorGifts, builder: (_, s) => CreatorGiftScreen(name: s.uri.queryParameters['name'])),
+      GoRoute(
+        path: Routes.receivedGift,
+        builder: (_, s) {
+          final query = s.uri.queryParameters;
+          return ConversationScreen(
+            id: 'gift',
+            received: ReceivedGift(
+              gift: GiftSeed.byId(query['gift'] ?? 'g1'),
+              from: GiftSeed.person(query['from'] ?? 'Joshua Carter'),
+              quantity: int.tryParse(query['count'] ?? '') ?? 1,
+              note: query['note'] ?? '',
+            ),
+          );
+        },
+      ),
       GoRoute(path: Routes.giftScreen, builder: (_, s) => FigmaCatalogScreen(module: 'gifts', code: s.pathParameters['code'] ?? '')),
 
       GoRoute(path: Routes.contestJourney, builder: (_, _) => const ContestJourneyScreen()),
@@ -216,8 +213,19 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: Routes.judgeScreen, builder: (_, s) => FigmaCatalogScreen(module: 'judges', code: s.pathParameters['code'] ?? '')),
 
       GoRoute(path: Routes.musicVideo, builder: (_, _) => const MusicVideoScreen()),
-      GoRoute(path: Routes.musicVideoCreate, builder: (_, _) => const MusicVideoScreen()),
-      GoRoute(path: Routes.musicVideoLibrary, builder: (_, _) => const MusicVideoLibraryScreen()),
+      GoRoute(path: Routes.musicVideoCreate, builder: (_, _) => const CreateMusicVideoScreen()),
+      GoRoute(path: Routes.musicVideoMusic, builder: (_, _) => const SelectMusicScreen()),
+      GoRoute(path: Routes.musicVideoUpload, builder: (_, s) => UploadAudioScreen(startWithUrl: s.uri.queryParameters['mode'] == 'url')),
+      GoRoute(path: Routes.musicVideoReferences, builder: (_, _) => const VisualReferencesScreen()),
+      GoRoute(path: Routes.musicVideoSettings, builder: (_, _) => const GenerationSettingsScreen()),
+      GoRoute(path: Routes.musicVideoLyrics, builder: (_, _) => const LyricsVideoScreen()),
+      GoRoute(path: Routes.musicVideoCost, builder: (_, _) => const VideoCostScreen()),
+      GoRoute(path: Routes.musicVideoHistory, builder: (_, s) => MusicVideoHistoryScreen(previewEmpty: s.uri.queryParameters['empty'] == '1')),
+      GoRoute(path: Routes.musicVideoStates, builder: (_, _) => const MusicVideoStatesScreen()),
+      GoRoute(path: Routes.musicVideoLibrary, builder: (_, s) => MusicVideoLibraryScreen(previewEmpty: s.uri.queryParameters['empty'] == '1')),
+      // One video: its progress or result, playback, details, save and share.
+      for (final page in const ['job', 'play', 'details', 'save', 'share'])
+        GoRoute(path: '/music-video/$page/:id', builder: (_, s) => MusicVideoPage(id: s.pathParameters['id'] ?? '', page: page)),
       GoRoute(path: Routes.musicVideoScreen, builder: (_, s) => FigmaCatalogScreen(module: 'music_video', code: s.pathParameters['code'] ?? '')),
 
       // ------------------------------------------------------------------ Vocal Studio
@@ -288,8 +296,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: Routes.settingsPrivacy, builder: (_, _) => const PrivacyScreen()),
       GoRoute(path: Routes.settingsHelp, builder: (_, _) => const HelpScreen()),
       GoRoute(path: Routes.settingsLegal, builder: (_, _) => const LegalScreen()),
-      GoRoute(path: Routes.settingsScreen, builder: (_, s) => FigmaCatalogScreen(module: 'settings', code: s.pathParameters['code'] ?? '')),
-    ],
+      GoRoute(path: Routes.settingsScreen, builder: (_, s) => settingsScreenFor(s.pathParameters['code'] ?? '', extra: s.extra)),    ],
   );
   return router;
 });

@@ -209,11 +209,13 @@ class LeaderboardList extends StatelessWidget {
     required this.entries,
     this.highlightId,
     this.showVotes = true,
+    this.showScores = true,
   });
 
   final List<LeadershipEntry> entries;
   final String? highlightId;
   final bool showVotes;
+  final bool showScores;
 
   @override
   Widget build(BuildContext context) {
@@ -272,7 +274,8 @@ class LeaderboardList extends StatelessWidget {
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
-                      Text(
+                      if (showScores)
+                        Text(
                         entries[i].score.toStringAsFixed(1),
                         style: VhTypography.cardTitle(vh.brandBlue),
                       ),

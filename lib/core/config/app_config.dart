@@ -20,15 +20,23 @@ class AppConfig {
     return 'http://localhost:4000';
   }
 
-  static const String apiPrefix = '/api/v1/admin';
+  /// `--dart-define=DEMO_MODE=true` opens the app without a backend: no login,
+  /// and every screen shows the bundled demo data.
+  static const bool demoMode = bool.fromEnvironment('DEMO_MODE');
 
-  /// Endpoints wired to the real backend (see flutter.md section 7.1).
+  /// Member API (backend: apps/api/src/modules/member).
+  static const String apiPrefix = '/api/v1/app';
+
+  static const String registerPath = '$apiPrefix/auth/register';
   static const String loginPath = '$apiPrefix/auth/login';
   static const String refreshPath = '$apiPrefix/auth/refresh';
   static const String mePath = '$apiPrefix/auth/me';
   static const String logoutPath = '$apiPrefix/auth/logout';
-  static const String acceptInvitationPath =
-      '$apiPrefix/admins/invitations/accept';
+  static const String walletPath = '$apiPrefix/wallet';
+  static const String walletTransactionsPath = '$apiPrefix/wallet/transactions';
+  static const String currentContestPath = '$apiPrefix/contests/current';
+  static String contestRegistrationsPath(String contestId) =>
+      '$apiPrefix/contests/$contestId/registrations';
 
   static const Duration connectTimeout = Duration(seconds: 20);
   static const Duration receiveTimeout = Duration(seconds: 30);

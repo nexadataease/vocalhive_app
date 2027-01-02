@@ -579,6 +579,7 @@ class MixhiveWalletScreen extends ConsumerWidget {
             children: [
               Expanded(child: VhSecondaryButton(label: 'S61 · Withdraw', height: 44, onPressed: () {
                 final ok = controller.withdraw(50000);
+                if (!ok && wallet.isLive) return;
                 ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(ok ? 'Withdrawal of ₦50,000 to your bank account (S63 · Withdrawal Status: processing, demo).' : 'Balance too low for this withdrawal.')));
               })),
               const SizedBox(width: 10),

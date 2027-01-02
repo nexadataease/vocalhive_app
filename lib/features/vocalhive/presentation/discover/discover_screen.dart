@@ -1,4 +1,4 @@
-// 09 · Discover — Figma frame 17:6 (390 x 844).
+// 09 · Discover — Figma frame 17:6 (390 x 844). Shown on the Home tab.
 // Header, search, categories, featured banner, Trending Now, Live Now and
 // Explore More. Everything lines up on the same 16 px side margins.
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
@@ -131,10 +131,10 @@ class DiscoverScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final vh = context.vh;
 
-    /// Home, with only event posts showing.
+    /// The Community feed (Discover tab), with only event posts showing.
     void openEvents() {
       ref.read(feedControllerProvider.notifier).setFilter('Events');
-      context.go(Routes.home);
+      context.go(Routes.discover);
     }
 
     return Scaffold(
@@ -159,7 +159,7 @@ class DiscoverScreen extends ConsumerWidget {
                 size: 16,
                 color: Color(0xFFF5731F),
               ),
-              onSeeAll: () => context.push(Routes.reels),
+              onSeeAll: () => context.push(Routes.trending),
             ),
             _gap,
             Row(
@@ -222,7 +222,7 @@ class DiscoverScreen extends ConsumerWidget {
                     action: 'Be Part',
                     icon: Icons.people,
                     color: const Color(0xFF7C40F2),
-                    onTap: () => context.go(Routes.home),
+                    onTap: () => context.go(Routes.discover),
                   ),
                 ),
                 _cardGap,

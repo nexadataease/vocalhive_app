@@ -208,6 +208,7 @@ class DistributionController extends Notifier<DistributionState> {
   /// Pays the release fee from wallet cash and submits the release.
   bool publish() {
     final wallet = ref.read(walletControllerProvider.notifier);
+    if (wallet.refuseWhenLive()) return false;
     final ok = wallet.purchaseBill(
       amount: releaseFee,
       title: 'Music distribution fee',

@@ -1,6 +1,7 @@
 // Auth state controller (Riverpod 3 AsyncNotifier).
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/network/api_client.dart';
 import '../../../core/network/api_error.dart';
 import '../../../core/network/dio_client.dart';
 import '../../../core/storage/secure_store.dart';
@@ -9,9 +10,8 @@ import '../domain/auth_models.dart';
 import '../domain/auth_repository.dart';
 
 final authRepositoryProvider = Provider<AuthRepository>((ref) {
-  final dio = ref.watch(dioProvider);
   return AuthRepositoryImpl(
-    dio,
+    ref.watch(apiClientProvider),
     ref.watch(tokenStoreProvider),
     ref.watch(sessionBridgeProvider),
   );
@@ -29,85 +29,65 @@ final authStateProvider = Provider<AuthState>((ref) {
   };
 });
 
-/// True after the backend answers TWO_FACTOR_REQUIRED for the current login attempt.
-final twoFactorRequiredProvider =
-    NotifierProvider<TwoFactorController, bool>(TwoFactorController.new);
-
-class TwoFactorController extends Notifier<bool> {
-  @override
-  bool build() => false;
-
-  void set(bool value) => state = value;
-}
-
-class TwoFactorRequiredException implements Exception {
-  const TwoFactorRequiredException(this.message);
-  final String message;
-  @override
-  String toString() => message;
-}
+/// The signed-in member, or null when signed out (including demo mode).
+final currentMemberProvider = Provider<MemberUser?>((ref) {
+  final auth = ref.watch(authStateProvider);
+  return auth is AuthAuthenticated ? auth.session.user : null;
+});
 
 class AuthController extends AsyncNotifier<AuthState> {
   AuthRepository get _repo => ref.read(authRepositoryProvider);
 
-  @override
-  Future<AuthState> build() async => const AuthUnknown();
+  Future<void>? _restoring;
 
-  /// Restores the session on app start.
-  Future<void> restore() async {
+  @override
+  Future<AuthState> build() async {
+    // The interceptor calls this when the server refuses the saved session.
+    ref.read(sessionBridgeProvider).onExpired =
+        () => state = const AsyncData(AuthUnauthenticated());
+    return const AuthUnknown();
+  }
+
+  /// Restores the session on app start. Bootstrap and the splash screen both
+  /// call this, so calls made at the same time share one run.
+  Future<void> restore() => _restoring ??= _restore().whenComplete(() => _restoring = null);
+
+  Future<void> _restore() async {
     final repo = _repo;
     try {
       if (!await repo.hasAccessToken()) {
         state = const AsyncData(AuthUnauthenticated());
         return;
       }
-      try {
-        final session = await repo.me();
-        state = AsyncData(AuthAuthenticated(session));
-        return;
-      } on ApiError catch (e) {
-        if (!e.isUnauthorized) rethrow;
-      }
-      // 401: try refresh once.
-      try {
-        await repo.refresh();
-        final session = await repo.me();
-        state = AsyncData(AuthAuthenticated(session));
-      } catch (_) {
-        await repo.clearTokens();
-        state = const AsyncData(AuthUnauthenticated());
-      }
-    } catch (_) {
-      await repo.clearTokens();
+      // The interceptor refreshes an expired access token and retries once.
+      state = AsyncData(AuthAuthenticated(await repo.me()));
+    } catch (e) {
+      // Keep the tokens when only the network failed, so the next start can use them.
+      if (e is ApiError && isSessionRejected(e)) await repo.clearTokens();
       state = const AsyncData(AuthUnauthenticated());
     }
   }
 
-  Future<void> login(String email, String password, {String? totpCode}) async {
-    ref.read(twoFactorRequiredProvider.notifier).set(false);
-    try {
-      await _repo.login(email, password, totpCode: totpCode);
-      final session = await _repo.me();
-      state = AsyncData(AuthAuthenticated(session));
-    } on ApiError catch (e) {
-      if (e.code == 'TWO_FACTOR_REQUIRED') {
-        ref.read(twoFactorRequiredProvider.notifier).set(true);
-        throw TwoFactorRequiredException(e.message);
-      }
-      rethrow;
-    }
+  Future<void> login(String identifier, String password) async {
+    await _repo.login(identifier, password);
+    state = AsyncData(AuthAuthenticated(await _repo.me()));
   }
 
-  Future<void> acceptInvitation({
-    required String token,
+  Future<void> register({
     required String fullName,
+    required String email,
     required String password,
-  }) {
-    return _repo.acceptInvitation(
-      token: token,
+    String? phone,
+    String? dateOfBirth,
+  }) async {
+    await _repo.register(
       fullName: fullName,
+      email: email,
       password: password,
+      phone: phone,
+      dateOfBirth: dateOfBirth,
     );
+    state = AsyncData(AuthAuthenticated(await _repo.me()));
   }
 
   Future<void> logout() async {
@@ -116,7 +96,6 @@ class AuthController extends AsyncNotifier<AuthState> {
     } catch (_) {
       await _repo.clearTokens();
     }
-    ref.read(twoFactorRequiredProvider.notifier).set(false);
     state = const AsyncData(AuthUnauthenticated());
   }
 }

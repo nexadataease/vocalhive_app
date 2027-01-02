@@ -367,7 +367,9 @@ class _MasteringScreenState extends ConsumerState<MasteringScreen> {
                             reason: 'Mastering · $_preset',
                           );
                       if (!ok) {
-                        _notify(context, 'Not enough V-Coins to master this track.');
+                        if (!ref.read(walletControllerProvider).isLive) {
+                          _notify(context, 'Not enough V-Coins to master this track.');
+                        }
                         return;
                       }
                       setState(() => _stage = 1);
@@ -514,6 +516,7 @@ class StudioWalletScreen extends ConsumerWidget {
                 padding: const EdgeInsets.all(12),
                 onTap: () {
                   final ok = controller.addMoney(pack.$2);
+                  if (!ok && wallet.isLive) return;
                   if (ok) controller.creditCoins(pack.$1, reason: 'Coin pack purchase');
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(

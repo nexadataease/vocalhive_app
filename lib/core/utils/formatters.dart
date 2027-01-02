@@ -15,7 +15,30 @@ class VhFormat {
   }
 
   /// 125000 -> "₦125,000".
-  static String naira(num value) => '₦${thousands(value)}';
+  /// Kobo show only when there are any: 2500.5 -> "₦2,500.50".
+  static String naira(num value) {
+    final kobo = (value * 100).round();
+    final whole = '${kobo < 0 ? '-' : ''}₦${thousands(kobo.abs() ~/ 100)}';
+    final rest = kobo.abs() % 100;
+    return rest == 0 ? whole : '$whole.${rest.toString().padLeft(2, '0')}';
+  }
+
+  static const _months = [
+    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+  ];
+
+  /// "Jan 5, 2027" in the phone's time zone.
+  static String date(DateTime value) {
+    final d = value.toLocal();
+    return '${_months[d.month - 1]} ${d.day}, ${d.year}';
+  }
+
+  /// "Jan 5, 2027, 2:05 PM" in the phone's time zone.
+  static String dateTime(DateTime value) {
+    final d = value.toLocal();
+    final hour = d.hour % 12 == 0 ? 12 : d.hour % 12;
+    return '${date(d)}, $hour:${d.minute.toString().padLeft(2, '0')} ${d.hour < 12 ? 'AM' : 'PM'}';
+  }
 
   static String thousands(num value) {
     final rounded = value.round();

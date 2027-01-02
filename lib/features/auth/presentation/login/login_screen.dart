@@ -1,11 +1,11 @@
 // 04 · Login — Figma frame 2:190.
 // Back, logo, "Welcome Back!", email/phone, password, Remember Me, Forgot Password?,
 // Log In, "or continue with", Google/Apple (visual only), Sign Up link.
-// 2FA code field appears only after the backend answers TWO_FACTOR_REQUIRED.
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/config/app_config.dart';
 import '../../../../core/network/api_error.dart';
 import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -23,71 +23,47 @@ class LoginScreen extends ConsumerStatefulWidget {
 }
 
 class _LoginScreenState extends ConsumerState<LoginScreen> {
-  final _email = TextEditingController();
+  final _identifier = TextEditingController();
   final _password = TextEditingController();
-  final _totp = TextEditingController();
 
   bool _remember = true;
   bool _loading = false;
   String? _banner;
-  String? _emailError;
+  String? _identifierError;
   String? _passwordError;
-  String? _totpError;
 
   @override
   void dispose() {
-    _email.dispose();
+    _identifier.dispose();
     _password.dispose();
-    _totp.dispose();
     super.dispose();
   }
 
   Future<void> _submit() async {
-          context.go(Routes.home);
+      context.go(Routes.home);
 
-    // final needsTwoFactor = ref.read(twoFactorRequiredProvider);
+    // if (_loading) return;
+    // if (AppConfig.demoMode) {
+    //   context.go(Routes.home);
+    //   return;
+    // }
     // setState(() {
     //   _banner = null;
-    //   _emailError = null;
-    //   _passwordError = null;
-    //   _totpError = null;
-    //   if (_email.text.trim().isEmpty) _emailError = 'Enter your e-mail address.';
-    //   if (_password.text.isEmpty) _passwordError = 'Enter your password.';
-    //   if (needsTwoFactor && _totp.text.trim().length != 6) {
-    //     _totpError = 'Enter the 6-digit code.';
-    //   }
-    //   if (_emailError == null && _passwordError == null && _totpError == null) {
-    //     _loading = true;
-    //   }
+    //   _identifierError =
+    //       _identifier.text.trim().isEmpty ? 'Enter your e-mail address or phone number.' : null;
+    //   _passwordError = _password.text.isEmpty ? 'Enter your password.' : null;
+    //   _loading = _identifierError == null && _passwordError == null;
     // });
     // if (!_loading) return;
 
     // try {
-    //   await ref.read(authControllerProvider.notifier).login(
-    //         _email.text,
-    //         _password.text,
-    //         totpCode: needsTwoFactor ? _totp.text.trim() : null,
-    //       );
+    //   await ref.read(authControllerProvider.notifier).login(_identifier.text, _password.text);
     //   if (!mounted) return;
     //   context.go(Routes.home);
-    // } on TwoFactorRequiredException catch (e) {
-    //   if (!mounted) return;
-    //   setState(() {
-    //     _password.clear();
-    //     _banner = e.message;
-    //   });
     // } on ApiError catch (e) {
-    //   if (!mounted) return;
-    //   setState(() {
-    //     _password.clear();
-    //     _banner = e.message;
-    //   });
+    //   if (mounted) setState(() => _banner = e.userMessage);
     // } catch (_) {
-    //   if (!mounted) return;
-    //   setState(() {
-    //     _password.clear();
-    //     _banner = 'Could not log in. Try again.';
-    //   });
+    //   if (mounted) setState(() => _banner = 'Could not log in. Try again.');
     // } finally {
     //   if (mounted) setState(() => _loading = false);
     // }
@@ -100,7 +76,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final vh = context.vh;
-    final needsTwoFactor = ref.watch(twoFactorRequiredProvider);
     return AuthScaffold(
       top: Padding(
         padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
@@ -126,13 +101,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           const SizedBox(height: 24),
           if (_banner != null) AuthErrorBanner(message: _banner!),
           VhTextField(
-            controller: _email,
+            controller: _identifier,
             label: 'Email Address / Phone Number',
             hint: 'you@example.com or +234 801 234 5678',
             leadingIcon: Icons.mail_outline,
             keyboardType: TextInputType.emailAddress,
             textInputAction: TextInputAction.next,
-            errorText: _emailError,
+            errorText: _identifierError,
             autofillHints: const [AutofillHints.username, AutofillHints.email],
           ),
           const SizedBox(height: 16),
@@ -142,30 +117,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             hint: 'Enter your password',
             leadingIcon: Icons.lock_outline,
             obscure: true,
-            textInputAction:
-                needsTwoFactor ? TextInputAction.next : TextInputAction.done,
+            textInputAction: TextInputAction.done,
             errorText: _passwordError,
-            onSubmitted: needsTwoFactor ? null : (_) => _submit(),
+            onSubmitted: (_) => _submit(),
             autofillHints: const [AutofillHints.password],
           ),
-          if (needsTwoFactor) ...[
-            const SizedBox(height: 16),
-            VhTextField(
-              controller: _totp,
-              label: 'Two-factor code',
-              hint: '6-digit code',
-              leadingIcon: Icons.verified_user_outlined,
-              keyboardType: TextInputType.number,
-              maxLength: 6,
-              errorText: _totpError,
-              onSubmitted: (_) => _submit(),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              'This account has two-factor authentication. Enter the code from your authenticator app.',
-              style: VhTypography.caption(vh.textMuted),
-            ),
-          ],
           const SizedBox(height: 14),
           Row(
             children: [

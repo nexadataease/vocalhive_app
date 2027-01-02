@@ -1,6 +1,9 @@
 // Wallet, KYC and bills state in Riverpod.
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/network/api_error.dart';
+import '../../../auth/presentation/auth_controller.dart';
+import '../../data/wallet_repository.dart';
 import '../../data/wallet_seed.dart';
 import '../../domain/wallet_models.dart';
 
@@ -9,12 +12,54 @@ final walletControllerProvider =
 
 class WalletController extends Notifier<WalletState> {
   @override
-  WalletState build() => const WalletState(
+  WalletState build() {
+    final memberId = ref.watch(currentMemberProvider.select((m) => m?.id));
+    _load++; // Drops the answer to a request made for the previous member.
+    if (memberId == null) {
+      return const WalletState(
         cash: WalletSeed.startingCash,
         coins: WalletSeed.startingCoins,
         transactions: WalletSeed.transactions,
         currencyBalances: WalletSeed.currencyStartingBalances,
       );
+    }
+    Future.microtask(refresh);
+    return const WalletState(cash: 0, coins: 0, transactions: [], isLive: true, loading: true, loaded: false);
+  }
+
+  int _load = 0;
+
+  /// Reloads balances and history from the backend. Does nothing with demo data.
+  Future<void> refresh() async {
+    if (!ref.mounted || !state.isLive) return;
+    final load = ++_load;
+    state = state.copyWith(loading: true, clearError: true);
+    try {
+      final data = await ref.read(walletRepositoryProvider).load();
+      if (!ref.mounted || load != _load) return;
+      state = state.copyWith(
+        cash: data.cash,
+        coins: data.coins,
+        transactions: data.transactions,
+        loading: false,
+        loaded: true,
+      );
+    } catch (e) {
+      if (!ref.mounted || load != _load) return;
+      state = state.copyWith(
+        loading: false,
+        error: e is ApiError ? e.userMessage : 'Could not load your wallet.',
+      );
+    }
+  }
+
+  /// Payments have no backend endpoint yet. With a real wallet they are refused,
+  /// so the app never shows money moving when it did not. See VocalhiveApp for the message.
+  bool refuseWhenLive() {
+    if (!state.isLive) return false;
+    state = state.copyWith(blockedCount: state.blockedCount + 1);
+    return true;
+  }
 
   bool get hasPin => state.hasPin;
 
@@ -44,8 +89,8 @@ class WalletController extends Notifier<WalletState> {
   }
 
   /// Adds money to cash balance. Returns false for non-positive amounts.
-  /// [reference] is the payment reference, shown on 31a · Transaction Details.
-  bool addMoney(num amount, {String reference = ''}) {
+  bool addMoney(num amount) {
+    if (refuseWhenLive()) return false;
     if (amount <= 0) return false;
     state = state.copyWith(cash: state.cash + amount);
     _addTransaction(
@@ -60,6 +105,7 @@ class WalletController extends Notifier<WalletState> {
   }
 
   bool withdraw(num amount) {
+    if (refuseWhenLive()) return false;
     if (amount <= 0 || amount > state.cash) return false;
     state = state.copyWith(cash: state.cash - amount);
     _addTransaction(
@@ -72,21 +118,12 @@ class WalletController extends Notifier<WalletState> {
     return true;
   }
 
-  /// Pays a completed withdrawal (30c · Withdraw – Successful): debits the
-  /// amount plus the fee. When the total is above the balance (a MAX
-  /// withdrawal), it debits the balance only. Returns the new cash balance,
-  /// or null when nothing moved. [reference] is the payout reference, shown on
-  /// 31a · Transaction Details.
-  num? payWithdrawal({
-    required int amount,
-    required num fee,
-    required WithdrawBank bank,
-    String reference = '',
-  }) {
-    if (amount <= 0) return null;
-    final total = amount + fee > state.cash ? state.cash : amount + fee;
-    if (total <= 0) return null;
-    state = state.copyWith(cash: state.cash - total);
+  bool transfer(num amount, String recipient) {
+    if (refuseWhenLive()) return false;
+    if (amount <= 0 || amount > state.cash || recipient.trim().isEmpty) {
+      return false;
+    }
+    state = state.copyWith(cash: state.cash - amount);
     _addTransaction(
       title: 'Withdrawal',
       subtitle: 'To ${bank.bankName} · ${bank.maskedNumber}',
@@ -181,6 +218,7 @@ class WalletController extends Notifier<WalletState> {
 
   /// Cash to V-Coins conversion. 1 coin = ₦100 in this demo.
   bool convertToCoins(num coins) {
+    if (refuseWhenLive()) return false;
     final cost = coins * 100;
     if (coins <= 0 || cost > state.cash) return false;
     state = state.copyWith(cash: state.cash - cost, coins: state.coins + coins);
@@ -200,6 +238,7 @@ class WalletController extends Notifier<WalletState> {
     required String title,
     required String subtitle,
   }) {
+    if (refuseWhenLive()) return false;
     if (amount <= 0 || amount > state.cash) return false;
     state = state.copyWith(cash: state.cash - amount);
     _addTransaction(
@@ -214,6 +253,7 @@ class WalletController extends Notifier<WalletState> {
 
   /// Deducts V-Coins for a gift. Returns false when the balance is too low.
   bool spendCoins(num coins, {required String reason}) {
+    if (refuseWhenLive()) return false;
     if (coins <= 0) return false;
     if (coins > state.coins) return false;
     state = state.copyWith(coins: state.coins - coins);
@@ -241,7 +281,7 @@ class WalletController extends Notifier<WalletState> {
   }
 
   void creditCoins(num coins, {required String reason}) {
-    if (coins <= 0) return;
+    if (coins <= 0 || state.isLive) return;
     state = state.copyWith(coins: state.coins + coins);
     _addTransaction(
       title: 'V-Coins added',
@@ -1812,6 +1852,7 @@ class BillsFlowController extends Notifier<BillsFlowState> {
       state = s.copyWith(error: 'Enter your 4-digit transaction PIN.');
       return false;
     }
+    if (wallet.refuseWhenLive()) return false;
     final service = WalletSeed.serviceById(s.serviceId ?? '');
     final ok = wallet.purchaseBill(
       amount: s.amount!,

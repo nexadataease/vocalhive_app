@@ -270,7 +270,7 @@ class _ReleaseWizardScreenState extends ConsumerState<ReleaseWizardScreen> {
               label: 'Pay ${VhFormat.naira(DistributionController.releaseFee)} and submit',
               onPressed: () {
                 final ok = controller.publish();
-                if (!ok) {
+                if (!ok && !wallet.isLive) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(content: Text('Insufficient wallet balance for the release fee.')),
                   );

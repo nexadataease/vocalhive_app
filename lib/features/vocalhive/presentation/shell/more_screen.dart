@@ -27,6 +27,9 @@ class MoreScreen extends ConsumerWidget {
     final items = <(String, IconData, String)>[
       ('Wallet', Icons.account_balance_wallet_outlined, Routes.wallet),
       ('Gifting', Icons.card_giftcard_outlined, Routes.gifting),
+      ('Gift History', Icons.receipt_long_outlined, Routes.giftHistory),
+      ('Gift Statistics', Icons.bar_chart_outlined, Routes.giftStatistics),
+      ('Event Gifts', Icons.event_outlined, Routes.giftEvent),
       ('VR Contest', Icons.emoji_events_outlined, Routes.contestHome),
       ("Judges' Portal", Icons.gavel_outlined, Routes.judges),
       ('Music Video Generator', Icons.movie_creation_outlined, Routes.musicVideo),

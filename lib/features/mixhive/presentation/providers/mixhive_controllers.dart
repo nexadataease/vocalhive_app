@@ -177,6 +177,7 @@ class BookingController extends Notifier<BookingState> {
     final dj = MixhiveSeed.djById(d.djId!);
     final deposit = depositFor(dj.startingPrice);
     final wallet = ref.read(walletControllerProvider.notifier);
+    if (wallet.refuseWhenLive()) return false;
     // Demo: deposit is charged as a bill purchase-style debit. Failure keeps the flow open.
     final ok = wallet.purchaseBill(
       amount: deposit,

@@ -1,8 +1,7 @@
 // 03 · Sign Up — Figma frame 2:132.
 // Back, logo, "Step 1 of 2", Full Name, Email Address, Phone Number, Date of Birth,
 // Password, terms checkbox, Create Account, Log In link.
-// The real backend has no public e-mail registration: sign-up accepts an admin
-// invitation code (flutter.md 7.3 / 7.4).
+// Creates a member account (POST /api/v1/app/auth/register) and signs in.
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -28,7 +27,6 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
   final _email = TextEditingController();
   final _phone = TextEditingController();
   final _dob = TextEditingController();
-  final _invitation = TextEditingController();
   final _password = TextEditingController();
   final _confirm = TextEditingController();
 
@@ -39,7 +37,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
 
   @override
   void dispose() {
-    for (final c in [_fullName, _email, _phone, _dob, _invitation, _password, _confirm]) {
+    for (final c in [_fullName, _email, _phone, _dob, _password, _confirm]) {
       c.dispose();
     }
     super.dispose();
@@ -47,6 +45,21 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
 
   static bool _validEmail(String v) =>
       RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(v.trim());
+
+  static bool _validPhone(String v) =>
+      RegExp(r'^(\+?234|0)?[789]\d{9}$').hasMatch(v.replaceAll(RegExp(r'[\s().-]'), ''));
+
+  /// "05 / 09 / 1999" -> "1999-09-05". Null when it is not a real past date.
+  static String? _isoDate(String v) {
+    final m = RegExp(r'^(\d{2})/(\d{2})/(\d{4})$').firstMatch(v.replaceAll(' ', ''));
+    if (m == null) return null;
+    final day = int.parse(m[1]!);
+    final month = int.parse(m[2]!);
+    final date = DateTime(int.parse(m[3]!), month, day);
+    final real = date.day == day && date.month == month;
+    if (!real || date.year < 1900 || date.isAfter(DateTime.now())) return null;
+    return '${m[3]}-${m[2]}-${m[1]}';
+  }
 
   bool _validate() {
     _errors.clear();
@@ -56,8 +69,11 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
     if (!_validEmail(_email.text)) {
       _errors['email'] = 'Enter a valid e-mail address.';
     }
-    if (_invitation.text.trim().isEmpty) {
-      _errors['invitation'] = 'Enter your invitation code.';
+    if (_phone.text.trim().isNotEmpty && !_validPhone(_phone.text)) {
+      _errors['phone'] = 'Enter a valid phone number.';
+    }
+    if (_dob.text.trim().isNotEmpty && _isoDate(_dob.text) == null) {
+      _errors['dob'] = 'Use the DD/MM/YYYY format.';
     }
     if (!PasswordStrengthHint.isValid(_password.text)) {
       _errors['password'] = 'Password does not meet the policy.';
@@ -76,22 +92,20 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
     setState(() => _banner = null);
     if (!_validate()) return;
     setState(() => _loading = true);
-    final messenger = ScaffoldMessenger.of(context);
-    final router = GoRouter.of(context);
+    final phone = _phone.text.trim();
     try {
-      await ref.read(authControllerProvider.notifier).acceptInvitation(
-            token: _invitation.text,
+      await ref.read(authControllerProvider.notifier).register(
             fullName: _fullName.text,
+            email: _email.text,
             password: _password.text,
+            phone: phone.isEmpty ? null : phone,
+            dateOfBirth: _isoDate(_dob.text),
           );
       if (!mounted) return;
-      messenger.showSnackBar(
-        const SnackBar(content: Text('Account created. Log in.')),
-      );
-      router.go(Routes.login);
+      context.go(Routes.home);
     } on ApiError catch (e) {
       if (!mounted) return;
-      setState(() => _banner = e.message);
+      setState(() => _banner = e.userMessage);
     } catch (e) {
       if (!mounted) return;
       setState(() => _banner = 'Could not create the account. Try again.');
@@ -146,17 +160,13 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
             errorText: _errors['email'],
             textInputAction: TextInputAction.next,
           ),
-          const SizedBox(height: 4),
-          Text(
-            'The account e-mail comes from your invitation. This address is used for display only.',
-            style: VhTypography.caption(vh.textMuted),
-          ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 16),
           VhTextField(
             controller: _phone,
             label: 'Phone Number',
             hint: '801 234 5678',
             prefixText: '+234  ',
+            errorText: _errors['phone'],
             keyboardType: TextInputType.phone,
             textInputAction: TextInputAction.next,
           ),
@@ -165,17 +175,10 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
             controller: _dob,
             label: 'Date of Birth',
             hint: 'DD / MM / YYYY',
+            errorText: _errors['dob'],
             keyboardType: TextInputType.datetime,
             textInputAction: TextInputAction.next,
             trailing: Icon(Icons.calendar_today_outlined, size: 18, color: vh.textMuted),
-          ),
-          const SizedBox(height: 16),
-          VhTextField(
-            controller: _invitation,
-            label: 'Invitation Code',
-            hint: 'Paste the code from your invitation',
-            errorText: _errors['invitation'],
-            textInputAction: TextInputAction.next,
           ),
           const SizedBox(height: 16),
           VhTextField(
