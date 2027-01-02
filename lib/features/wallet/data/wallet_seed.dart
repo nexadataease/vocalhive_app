@@ -10,6 +10,9 @@ class WalletSeed {
   static const num startingCash = 125750;
   static const num startingCoins = 8750;
 
+  // DEMO DATA — pending payout shown on 19 and 28.
+  static const num pendingCash = 12500;
+
   static const List<WalletTransaction> transactions = [
     WalletTransaction(
       id: 't-gift',
@@ -104,6 +107,270 @@ class WalletSeed {
   static const bankNames = <String>[
     'Access Bank', 'Fidelity Bank', 'First Bank', 'GTBank', 'Kuda',
     'Moniepoint', 'Opay', 'Sterling Bank', 'UBA', 'Zenith Bank',
+  ];
+
+  // 21 · Vocalhive Coin Wallet (49:4654) — DEMO DATA.
+  static const List<CoinBucket> coinBuckets = [
+    CoinBucket(
+      kind: CoinBucketKind.purchased,
+      name: 'Purchased Coins',
+      subtitle: 'Spend anywhere · 80% convertible',
+      amount: 3500,
+    ),
+    CoinBucket(
+      kind: CoinBucketKind.earned,
+      name: 'Earned Coins',
+      subtitle: 'Convertible to cash · eligible',
+      amount: 1750,
+    ),
+    CoinBucket(
+      kind: CoinBucketKind.promotional,
+      name: 'Promotional Coins',
+      subtitle: 'Spend only · non-withdrawable',
+      amount: 1000,
+    ),
+    CoinBucket(
+      kind: CoinBucketKind.pending,
+      name: 'Pending Coins',
+      subtitle: 'Clears in 24–48 hrs',
+      amount: 2500,
+    ),
+  ];
+
+  static const List<CoinTransaction> coinTransactions = [
+    CoinTransaction(
+      kind: CoinTransactionKind.purchase,
+      title: 'Coin Purchase',
+      subtitle: 'Visa •••• 4242 · Dec 19, 09:30',
+      amount: 2000,
+      isCredit: true,
+    ),
+    CoinTransaction(
+      kind: CoinTransactionKind.earned,
+      title: 'Coins Earned',
+      subtitle: 'Contest Prize · Dec 18, 20:15',
+      amount: 1250,
+      isCredit: true,
+    ),
+    CoinTransaction(
+      kind: CoinTransactionKind.sent,
+      title: 'Coins Sent',
+      subtitle: 'To @ada_vibes · Dec 17, 12:15',
+      amount: 2025,
+      isCredit: false,
+    ),
+  ];
+
+  // 21a · Buy Coins – Coin Packages (49:4802) — DEMO DATA. 1 coin = ₦1.
+  static const List<CoinPackage> coinPackages = [
+    CoinPackage(coins: 500, price: 500),
+    CoinPackage(coins: 1000, price: 1000, popular: true),
+    CoinPackage(coins: 2500, price: 2500),
+    CoinPackage(coins: 5000, price: 5000),
+  ];
+
+  // 21b · Coin Categories & Eligibility (49:4948) — DEMO RULES.
+  // Amounts are filled from the live coin wallet buckets.
+  static const List<CoinCategory> coinCategories = [
+    CoinCategory(
+      kind: CoinBucketKind.purchased,
+      amount: 0,
+      spend: true,
+      convert: true,
+      withdraw: false,
+      note: 'Up to 80% convertible to cash.',
+    ),
+    CoinCategory(
+      kind: CoinBucketKind.earned,
+      amount: 0,
+      spend: true,
+      convert: true,
+      withdraw: true,
+      note: 'Convertible after contest settlement.',
+    ),
+    CoinCategory(
+      kind: CoinBucketKind.promotional,
+      amount: 0,
+      spend: true,
+      convert: false,
+      withdraw: false,
+      note: 'Spend only · non-withdrawable.',
+    ),
+    CoinCategory(
+      kind: CoinBucketKind.pending,
+      amount: 0,
+      spend: false,
+      convert: false,
+      withdraw: false,
+      note: 'Clears in 24–48 hrs after payment.',
+    ),
+  ];
+
+  // 23 · Convert Coins to Cash — DEMO RULES. 1 Coin = ₦0.95, 1% conversion fee.
+  static const num coinCashRate = 0.95;
+  static const double coinCashFeePercent = 1;
+  static const num coinCashDefault = 2000;
+  static const List<num> coinCashPresets = [500, 1000, 2000, 5000];
+
+  // 24 · Send Coins — DEMO recipients and rules. Flat transfer fee of 50 coins.
+  static const num coinSendFee = 50;
+  static const num coinSendDefault = 2000;
+  static const List<num> coinSendPresets = [500, 1000, 2000, 5000];
+  static const List<CoinRecipient> coinSendRecipients = [
+    CoinRecipient(
+      name: 'Ada Vibes',
+      handle: 'ada_vibes',
+      id: 'VH-20481',
+      initial: 'A',
+      colorValue: 0xFF6D28D9,
+    ),
+    CoinRecipient(
+      name: 'Tunde B.',
+      handle: 'tundebeats',
+      id: 'VH-19872',
+      initial: 'T',
+      colorValue: 0xFF1558E8,
+    ),
+    CoinRecipient(
+      name: 'Kemi O.',
+      handle: 'kemi_sings',
+      id: 'VH-21034',
+      initial: 'K',
+      colorValue: 0xFF16A34A,
+    ),
+  ];
+
+  // 26 · Currency Converter — DEMO currencies. rateToUsd is the
+  // indicative value of 1 unit in USD; 1 NGN = 0.000675 USD matches
+  // the Figma frame. Conversion fee: 1% of the source amount.
+  static const int currencyConvertDefault = 50000;
+  static const double currencyFeePercent = 1;
+  static const String currencyRateSource = 'Provider API · Indicative';
+  static const List<CurrencyInfo> currencies = [
+    CurrencyInfo(
+      code: 'NGN',
+      name: 'Nigerian Naira',
+      symbol: '₦',
+      colorValue: 0xFF16A34A,
+      rateToUsd: 0.000675,
+    ),
+    CurrencyInfo(
+      code: 'USD',
+      name: 'US Dollar',
+      symbol: r'$',
+      colorValue: 0xFF1558E8,
+      rateToUsd: 1,
+    ),
+    CurrencyInfo(
+      code: 'GBP',
+      name: 'British Pound',
+      symbol: '£',
+      colorValue: 0xFF6D28D9,
+      rateToUsd: 1.274,
+    ),
+    CurrencyInfo(
+      code: 'EUR',
+      name: 'Euro',
+      symbol: '€',
+      colorValue: 0xFFF5A623,
+      rateToUsd: 1.098,
+    ),
+  ];
+
+  // 27 · Multi-Currency Wallet — DEMO starting balances for the foreign
+  // wallets. NGN uses the wallet cash balance (startingCash).
+  static const Map<String, num> currencyStartingBalances = {
+    'USD': 125,
+    'GBP': 80,
+    'EUR': 65,
+  };
+
+  // 29 · Add Money — DEMO defaults and rules. Fees are ₦0.00 for every
+  // funding method in this demo. MAX uses the top-up limit.
+  static const int addMoneyDefault = 50000;
+  static const int addMoneyMax = 500000;
+  static const List<int> addMoneyPresets = [10000, 20000, 50000, 100000];
+  // 29a · Add Money – Confirmation — DEMO account that receives transfers.
+  static const String addMoneyBankName = 'Vocalhive Ltd · Wema Bank';
+  static const String addMoneyAccountNumber = '0123456789';
+
+  // 30 · Withdraw Money — DEMO defaults and rules. Flat ₦50 fee per
+  // withdrawal; the fee never exceeds the amount.
+  static const int withdrawDefault = 30000;
+  static const num withdrawFee = 50;
+  // DEMO: 30b · Withdraw – Processing shows for this time, then 30c opens.
+  static const Duration withdrawProcessDelay = Duration(milliseconds: 1800);
+  static const List<int> withdrawPresets = [10000, 20000, 30000, 50000];
+  static const List<WithdrawBank> withdrawBanks = [
+    WithdrawBank(
+      bankName: 'GTBank',
+      accountName: 'Ada Vibes',
+      maskedNumber: '•••• 4821',
+      initial: 'G',
+      colorValue: 0xFF1558E8,
+    ),
+    WithdrawBank(
+      bankName: 'Kuda',
+      accountName: 'Ada Vibes',
+      maskedNumber: '•••• 9034',
+      initial: 'K',
+      colorValue: 0xFFF5A623,
+    ),
+  ];
+
+  // 25 · Send Money – Cash Transfer — DEMO recipients and rules.
+  // Transfer fee: 0.1% of the amount (₦25 on ₦25,000).
+  static const double cashSendFeePercent = 0.1;
+  static const num cashSendDefault = 25000;
+  static const List<num> cashSendPresets = [5000, 10000, 25000, 50000];
+  static const List<CashRecipient> cashSendUsers = [
+    CashRecipient(
+      name: 'Ada Vibes',
+      detail: '@ada_vibes · VH-20481',
+      handle: 'ada_vibes',
+      id: 'VH-20481',
+      initial: 'A',
+      colorValue: 0xFF6D28D9,
+    ),
+    CashRecipient(
+      name: 'Tunde B.',
+      detail: '@tundebeats · VH-19872',
+      handle: 'tundebeats',
+      id: 'VH-19872',
+      initial: 'T',
+      colorValue: 0xFF1558E8,
+    ),
+    CashRecipient(
+      name: 'Kemi O.',
+      detail: '@kemi_sings · VH-21034',
+      handle: 'kemi_sings',
+      id: 'VH-21034',
+      initial: 'K',
+      colorValue: 0xFF16A34A,
+    ),
+  ];
+  static const List<CashRecipient> cashSendBanks = [
+    CashRecipient(
+      name: 'Chidi Okeke',
+      detail: 'GTBank · •••• 4821',
+      id: 'GTBank · •••• 4821',
+      initial: 'C',
+      colorValue: 0xFF1659E8,
+    ),
+    CashRecipient(
+      name: 'Ngozi Adeyemi',
+      detail: 'Access Bank · •••• 7390',
+      id: 'Access Bank · •••• 7390',
+      initial: 'N',
+      colorValue: 0xFF16A34A,
+    ),
+    CashRecipient(
+      name: 'Tunde Bello',
+      detail: 'Kuda · •••• 1502',
+      id: 'Kuda · •••• 1502',
+      initial: 'T',
+      colorValue: 0xFF6D28D9,
+    ),
   ];
 
   static const billServices = <BillServiceConfig>[
