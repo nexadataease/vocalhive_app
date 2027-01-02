@@ -13,10 +13,13 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/vh_inputs.dart';
 import '../../../../core/widgets/vh_navigation.dart';
+import '../../../gifting/domain/gift.dart';
+import '../../../gifting/presentation/gallery/gift_sheets.dart';
 import '../../data/home_seed.dart';
 import '../../domain/models.dart';
 import '../providers/feed_controller.dart';
 import '../shell/create_sheet.dart';
+import 'reel_gift_screen.dart';
 
 final reelLikesProvider = NotifierProvider<ReelIdSet, Set<String>>(ReelIdSet.new);
 final reelSavesProvider = NotifierProvider<ReelIdSet, Set<String>>(ReelIdSet.new);
@@ -57,6 +60,23 @@ void _notify(BuildContext context, String message) {
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(content: Text(message)));
+}
+
+/// G22 · The creator's page with the gift wall.
+void _openCreator(BuildContext context, String name) => context.push(
+      '${Routes.creatorGifts}?name=${Uri.encodeQueryComponent(name)}',
+    );
+
+/// Opens the gifts over the reel, then shows the one that was sent (G23).
+Future<void> _sendGift(BuildContext context, Reel reel) async {
+  final creator = GiftPerson(reel.author, photo: reel.avatarAsset);
+  var again = true;
+  while (again) {
+    final sent = await showGiftSheet(context, to: creator, live: true);
+    if (sent == null || !context.mounted) return;
+    again = await showReelGift(context, reel: reel, sent: sent);
+    if (!context.mounted) return;
+  }
 }
 
 class ReelsScreen extends ConsumerStatefulWidget {
@@ -363,7 +383,7 @@ class _CreatorInfo extends ConsumerWidget {
           children: [
             Flexible(
               child: GestureDetector(
-                onTap: () => context.push(Routes.profile),
+                onTap: () => _openCreator(context, reel.author),
                 child: Text(
                   '@${reel.author.replaceAll(' ', '')}',
                   maxLines: 1,
@@ -495,7 +515,7 @@ class _ActionRail extends ConsumerWidget {
             clipBehavior: Clip.none,
             children: [
               GestureDetector(
-                onTap: () => context.push(Routes.profile),
+                onTap: () => _openCreator(context, reel.author),
                 child: Container(
                   width: 44,
                   height: 44,
@@ -568,6 +588,7 @@ class _ActionRail extends ConsumerWidget {
           hint: saved ? 'Remove from saved' : 'Save',
           onTap: () => ref.read(reelSavesProvider.notifier).toggle(reel.id),
         ),
+        ReelGiftButton(onTap: () => _sendGift(context, reel)),
         Semantics(
           button: true,
           label: 'More options',
@@ -601,7 +622,7 @@ class _ActionRail extends ConsumerWidget {
                 title: const Text('Send a gift'),
                 onTap: () {
                   Navigator.of(sheet).pop();
-                  context.push('/gifts/send/g1');
+                  _sendGift(context, reel);
                 },
               ),
               ListTile(

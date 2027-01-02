@@ -48,6 +48,10 @@ class Routes {
   static const sendGift = '/gifts/send/:id';
   static const giftHistory = '/gifts/history';
   static const giftLeaderboard = '/gifts/leaderboard';
+  static const giftStatistics = '/gifts/statistics';
+  static const giftEvent = '/gifts/event';
+  static const receivedGift = '/gifts/received';
+  static const creatorGifts = '/gifts/creator';
   static const giftScreen = '/gifts/screen/:code';
 
   // Contests (VR Contest C01-C81)
@@ -81,6 +85,14 @@ class Routes {
   static const musicVideo = '/music-video';
   static const musicVideoCreate = '/music-video/create';
   static const musicVideoLibrary = '/music-video/library';
+  static const musicVideoHistory = '/music-video/history';
+  static const musicVideoStates = '/music-video/states';
+  static const musicVideoMusic = '/music-video/music';
+  static const musicVideoUpload = '/music-video/upload';
+  static const musicVideoReferences = '/music-video/references';
+  static const musicVideoSettings = '/music-video/settings';
+  static const musicVideoLyrics = '/music-video/lyrics';
+  static const musicVideoCost = '/music-video/cost';
   static const musicVideoScreen = '/music-video/screen/:code';
 
   // Vocal Studio (S01-S56)

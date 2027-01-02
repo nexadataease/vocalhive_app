@@ -1,12 +1,16 @@
 // General Settings GS01-GS60 (Figma page Vocalhive 2:2).
 // GS02 General Settings, GS09 Help Center, GS07 Appearance (light/dark/system), Account, Security, Privacy, Help,
 // Legal, plus the shared catalog route for every other GS frame.
+import 'dart:async';
+import 'dart:math';
+
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../core/app_preferences.dart';
 import '../../../../core/catalog/catalog_screen.dart';
@@ -16,25 +20,27 @@ import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/formatters.dart';
-import '../../../../core/widgets/vh_buttons.dart';
 import '../../../../core/widgets/vh_media.dart';
 import '../../../auth/domain/auth_models.dart';
 import '../../../../core/widgets/vh_navigation.dart';
-import '../../../../core/widgets/vh_surfaces.dart';
 import '../../../auth/presentation/auth_controller.dart';
+import '../../../auth/presentation/widgets/auth_widgets.dart';
 import '../../../vocalhive/presentation/providers/feed_controller.dart';
 import '../../../vocalhive/presentation/shell/create_sheet.dart';
 import '../../../wallet/presentation/providers/wallet_controller.dart';
 
-// These two files belong to this one and must sit in the same folder.
+// These files belong to this one and must sit in the same folder.
 part 'support_screens.dart';
 part 'legal_screens.dart';
+part 'security_screens.dart';
+part 'privacy_screens.dart';
+part 'account_screens.dart';
+part 'preferences_screens.dart';
 
 // DEMO DATA — replace when the profile and support endpoints are available.
 const _profileName = 'Ada Vibes';
 const _profileHandle = '@adavibes';
 const _profilePhoto = 'assets/images/profile-ada.jpg';
-const _twoFactorOn = false;
 const _policiesUpdated = 'Updated 23 Dec 2026';
 
 const _white = Colors.white;
@@ -61,6 +67,10 @@ TextStyle _inter(Color color, double size, FontWeight weight) => TextStyle(
 /// Opens the built screen for a GS code. Codes without a screen yet open the
 /// placeholder catalog page.
 Widget settingsScreenFor(String code, {Object? extra}) => switch (code) {
+      'GS05' => const LanguageScreen(),
+      'GS06' => const LanguageStatesScreen(),
+      // GS08 is the "Theme updated" sheet on this page.
+      'GS07' || 'GS08' => const AppearanceScreen(),
       'GS10' => const CustomerSupportScreen(),
       'GS11' => const SubmitTicketScreen(),
       'GS12' => TicketScreen(view: extra is TicketView ? extra : null),
@@ -74,6 +84,35 @@ Widget settingsScreenFor(String code, {Object? extra}) => switch (code) {
         PolicyScreen(code: code),
       'GS26' => const AboutScreen(),
       'GS27' => const VersionScreen(),
+      'GS28' => const SecurityScreen(),
+      'GS29' => const ChangePasswordScreen(),
+      'GS30' => const PasswordStatesScreen(),
+      'GS31' => PasswordChangedScreen(signedOut: extra is int ? extra : null),
+      'GS32' => const TwoFactorScreen(),
+      'GS33' => const TwoFactorMethodScreen(),
+      'GS34' => TwoFactorSetupScreen(
+          method: extra is TwoFactorMethod ? extra : TwoFactorMethod.app,
+        ),
+      'GS35' => RecoveryCodesScreen(codes: extra is List<String> ? extra : null),
+      // GS38 is the "Log out devices?" sheet on this page.
+      'GS36' || 'GS38' => const DevicesScreen(),
+      'GS37' => SessionScreen(device: extra is SignedInDevice ? extra : null),
+      'GS39' => const SecurityActivityScreen(),
+      // GS41 is the sheet that opens from each "Who can" row on this page.
+      'GS40' || 'GS41' => const PrivacyScreen(),
+      'GS42' => BlockedUsersScreen(showMuted: extra == true),
+      'GS43' => const PrivacyStatesScreen(),
+      'GS44' => const AccountScreen(),
+      'GS45' => const EditAccountScreen(),
+      'GS46' => const ChangeEmailScreen(),
+      'GS47' => const ChangePhoneScreen(),
+      'GS48' => const ConnectedAccountsScreen(),
+      'GS49' => const DownloadDataScreen(),
+      'GS50' => const DataExportScreen(),
+      'GS51' => const DeactivateScreen(),
+      'GS52' => const ReactivateScreen(),
+      'GS53' => const DeleteAccountScreen(),
+      'GS54' => const BeforeDeleteScreen(),
       _ => FigmaCatalogScreen(module: 'settings', code: code),
     };
 
@@ -92,6 +131,7 @@ class SettingsHomeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final vh = context.vh;
+    final twoFactor = ref.watch(securityProvider.select((s) => s.twoFactor));
     final theme = switch (ref.watch(appPreferencesProvider).themeMode) {
       ThemeMode.light => 'White',
       ThemeMode.dark => 'Dark',
@@ -108,7 +148,7 @@ class SettingsHomeScreen extends ConsumerWidget {
           _SettingRow(
             icon: Icons.translate_rounded,
             title: 'Language Settings',
-            subtitle: 'App language · English (UK)',
+            subtitle: 'App language · ${ref.watch(languageProvider).name}',
             onTap: () => _openScreen(context, 'GS05'),
           ),
           _SettingRow(
@@ -140,8 +180,8 @@ class SettingsHomeScreen extends ConsumerWidget {
             icon: Icons.verified_user,
             title: 'Security Settings',
             subtitle: 'Password, 2FA and active devices',
-            value: _twoFactorOn ? '2FA on' : '2FA off',
-            valueColor: _twoFactorOn ? _online : const Color(0xFFD97706),
+            value: twoFactor ? '2FA on' : '2FA off',
+            valueColor: twoFactor ? _online : _orange,
             onTap: () => context.push(Routes.settingsSecurity),
           ),
           _SettingRow(
@@ -489,14 +529,24 @@ class _BrandHeader extends StatelessWidget {
 
 /// Profile photo inside a gold ring.
 class _RingPhoto extends StatelessWidget {
-  const _RingPhoto({required this.size, required this.ring, required this.gap});
+  const _RingPhoto({
+    required this.size,
+    required this.ring,
+    required this.gap,
+    this.photo = _profilePhoto,
+  });
   final double size;
   final double ring;
   final double gap;
 
+  /// Null shows a person icon.
+  final String? photo;
+
   @override
   Widget build(BuildContext context) {
     final vh = context.vh;
+    final picture = photo;
+    final inner = size - 2 * (ring + gap);
     return Container(
       width: size,
       height: size,
@@ -511,27 +561,34 @@ class _RingPhoto extends StatelessWidget {
         padding: EdgeInsets.all(gap),
         decoration: BoxDecoration(color: vh.bgBase, shape: BoxShape.circle),
         child: ClipOval(
-          child: Image.asset(
-            _profilePhoto,
-            fit: BoxFit.cover,
-            excludeFromSemantics: true,
-            errorBuilder: (context, error, stack) => ColoredBox(
-              color: vh.bgSurfaceBlue,
-              child: Icon(Icons.person, size: size / 2, color: vh.brandBlue),
-            ),
-          ),
+          child: picture == null
+              ? ColoredBox(
+                  color: vh.bgSurfaceBlue,
+                  child: Icon(
+                    Icons.person,
+                    size: size / 2,
+                    color: vh.brandBlue,
+                  ),
+                )
+              : VhMediaImage(
+                  picture,
+                  width: inner,
+                  height: inner,
+                  cacheWidth: (inner * 3).round(),
+                ),
         ),
       ),
     );
   }
 }
 
-class _ProfileCard extends StatelessWidget {
+class _ProfileCard extends ConsumerWidget {
   const _ProfileCard();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final vh = context.vh;
+    final account = ref.watch(accountProvider);
     return Material(
       color: vh.bgBase,
       shape: RoundedRectangleBorder(
@@ -545,7 +602,7 @@ class _ProfileCard extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(12, 11, 12, 11),
           child: Row(
             children: [
-              const _RingPhoto(size: 52, ring: 3.5, gap: 2.5),
+              _RingPhoto(size: 52, ring: 3.5, gap: 2.5, photo: account.photo),
               const SizedBox(width: 9),
               Expanded(
                 child: Column(
@@ -555,7 +612,7 @@ class _ProfileCard extends StatelessWidget {
                       children: [
                         Flexible(
                           child: Text(
-                            _profileName,
+                            account.name,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: _inter(vh.textPrimary, 12, FontWeight.w700),
@@ -567,7 +624,7 @@ class _ProfileCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      _profileHandle,
+                      account.handle,
                       style: _inter(vh.textSecondary, 9, FontWeight.w400),
                     ),
                   ],
@@ -755,6 +812,7 @@ class _SettingRow extends StatelessWidget {
     this.valueColor,
     this.tag,
     this.trailing,
+    this.danger = false,
   });
 
   final IconData icon;
@@ -769,6 +827,9 @@ class _SettingRow extends StatelessWidget {
 
   /// Replaces the arrow.
   final Widget? trailing;
+
+  /// Red icon and title, for actions that remove something.
+  final bool danger;
 
   @override
   Widget build(BuildContext context) {
@@ -786,10 +847,14 @@ class _SettingRow extends StatelessWidget {
               width: 30,
               height: 30,
               decoration: BoxDecoration(
-                color: vh.bgSurfaceBlue,
+                color: danger ? _paleRed : vh.bgSurfaceBlue,
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: Icon(icon, size: 17, color: vh.brandBlue),
+              child: Icon(
+                icon,
+                size: 17,
+                color: danger ? _red : vh.brandBlue,
+              ),
             ),
             const SizedBox(width: 9),
             Expanded(
@@ -798,15 +863,21 @@ class _SettingRow extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    style: _inter(vh.textPrimary, 10.5, FontWeight.w700),
+                    style: _inter(
+                      danger ? _red : vh.textPrimary,
+                      10.5,
+                      FontWeight.w700,
+                    ),
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: _inter(vh.textSecondary, 8.5, FontWeight.w400),
-                  ),
+                  if (subtitle.isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: _inter(vh.textSecondary, 8.5, FontWeight.w400),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -855,202 +926,6 @@ class _Tag extends StatelessWidget {
         borderRadius: BorderRadius.circular(9),
       ),
       child: Text(label, style: _inter(color, 7.3, FontWeight.w700)),
-    );
-  }
-}
-
-class AppearanceScreen extends ConsumerWidget {
-  const AppearanceScreen({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final vh = context.vh;
-    final mode = ref.watch(themeModeProvider);
-    final controller = ref.read(appPreferencesProvider.notifier);
-    const options = <(ThemeMode, String, String, IconData)>[
-      (ThemeMode.system, 'System', 'Follow the device setting', Icons.brightness_auto_outlined),
-      (ThemeMode.light, 'Light', 'White and soft blue surfaces', Icons.light_mode_outlined),
-      (ThemeMode.dark, 'Dark', 'Deep navy surfaces for low light', Icons.dark_mode_outlined),
-    ];
-    return Scaffold(
-      appBar: const VhTopBar(title: 'Appearance', subtitle: 'GS07 · Appearance & Theme'),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-        children: [
-          for (final o in options)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: VhCard(
-                radius: 16,
-                onTap: () => controller.setThemeMode(o.$1),
-                child: Row(
-                  children: [
-                    Icon(o.$4, color: vh.brandBlue),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(o.$2, style: VhTypography.bodyStrong(vh.textPrimary)),
-                          Text(o.$3, style: VhTypography.caption(vh.textSecondary)),
-                        ],
-                      ),
-                    ),
-                    Icon(
-                      mode == o.$1 ? Icons.radio_button_checked : Icons.radio_button_off,
-                      color: mode == o.$1 ? vh.brandBlue : vh.textMuted,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          const SizedBox(height: 8),
-          const VhBanner(isError: false, message: 'The theme choice is saved on this device and persists after you restart the app.'),
-        ],
-      ),
-    );
-  }
-}
-
-class AccountScreen extends ConsumerWidget {
-  const AccountScreen({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final vh = context.vh;
-    final auth = ref.watch(authStateProvider);
-    final email = auth is AuthAuthenticated ? auth.session.member.email : 'Not signed in';
-    final name = auth is AuthAuthenticated ? auth.session.member.fullName : 'Vocalhive user';
-    return Scaffold(
-      appBar: const VhTopBar(title: 'Account', subtitle: 'GS44-GS60 · Profile, account and sign out'),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-        children: [
-          VhCard(
-            radius: 18,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(name, style: VhTypography.cardTitle(vh.textPrimary)),
-                const SizedBox(height: 4),
-                Text(email, style: VhTypography.caption(vh.textSecondary)),
-              ],
-            ),
-          ),
-          const SizedBox(height: 14),
-          VhCard(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-            child: Column(
-              children: [
-                VhListTile(title: 'Edit account information', subtitle: 'GS45', icon: Icons.edit_outlined, onTap: () => context.push('/settings/screen/GS45')),
-                VhListTile(title: 'Change e-mail address', subtitle: 'GS46', icon: Icons.alternate_email, onTap: () => context.push('/settings/screen/GS46')),
-                VhListTile(title: 'Change phone number', subtitle: 'GS47', icon: Icons.phone_iphone, onTap: () => context.push('/settings/screen/GS47')),
-                VhListTile(title: 'Connected accounts', subtitle: 'GS48', icon: Icons.link, onTap: () => context.push('/settings/screen/GS48')),
-                VhListTile(title: 'Download my data', subtitle: 'GS49-GS50', icon: Icons.download_outlined, onTap: () => context.push('/settings/screen/GS49')),
-                VhListTile(title: 'Deactivate or delete account', subtitle: 'GS51-GS60', icon: Icons.delete_outline, onTap: () => context.push('/settings/screen/GS51')),
-              ],
-            ),
-          ),
-          const SizedBox(height: 14),
-          VhPrimaryButton(
-            label: 'Sign out',
-            icon: Icons.logout,
-            onPressed: () async {
-              await ref.read(authControllerProvider.notifier).logout();
-              if (context.mounted) context.go(Routes.welcome);
-            },
-          ),
-          const SizedBox(height: 8),
-          Text('Sign out removes the saved session tokens and returns to the Welcome screen.', style: VhTypography.caption(vh.textMuted)),
-        ],
-      ),
-    );
-  }
-}
-
-class SecurityScreen extends ConsumerWidget {
-  const SecurityScreen({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final hasPin = ref.watch(walletControllerProvider.select((s) => s.pinHash != null));
-    return Scaffold(
-      appBar: const VhTopBar(title: 'Security', subtitle: 'GS28-GS39 · PIN and sessions'),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-        children: [
-          VhCard(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-            child: Column(
-              children: [
-                VhListTile(
-                  title: hasPin ? 'Change transaction PIN' : 'Set transaction PIN',
-                  subtitle: 'Demo only · stored on this device, not sent to the server',
-                  icon: Icons.pin_outlined,
-                  onTap: () => context.push(Routes.pin),
-                ),
-                VhListTile(title: 'Change password', subtitle: 'GS29-GS31', icon: Icons.password_outlined, onTap: () => context.push('/settings/screen/GS29')),
-                VhListTile(title: 'Two-factor authentication', subtitle: 'GS32-GS35 · Managed by the backend account', icon: Icons.verified_user_outlined, onTap: () => context.push('/settings/screen/GS32')),
-                VhListTile(title: 'Active devices & sessions', subtitle: 'GS36-GS38 · Sign out of other devices', icon: Icons.devices_outlined, onTap: () => context.push('/settings/screen/GS36')),
-                VhListTile(title: 'Security activity history', subtitle: 'GS39', icon: Icons.history, onTap: () => context.push('/settings/screen/GS39')),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-          const VhBanner(isError: false, message: 'The PIN is a local demo lock for wallet purchases. Real authentication uses the backend token session.'),
-        ],
-      ),
-    );
-  }
-}
-
-class _InfoListScreen extends ConsumerWidget {
-  const _InfoListScreen({
-    required this.title,
-    required this.subtitle,
-    required this.items,
-  });
-
-  final String title;
-  final String subtitle;
-  final List<(String, String, IconData, String)> items;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return Scaffold(
-      appBar: VhTopBar(title: title, subtitle: subtitle),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-        children: [
-          VhCard(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-            child: Column(
-              children: [
-                for (final item in items)
-                  VhListTile(title: item.$1, subtitle: item.$2, icon: item.$3, onTap: () => context.push('/settings/screen/${item.$4}')),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class PrivacyScreen extends StatelessWidget {
-  const PrivacyScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return const _InfoListScreen(
-      title: 'Privacy',
-      subtitle: 'GS40-GS43 · Privacy controls',
-      items: [
-        ('Privacy settings', 'GS40', Icons.lock_outline, 'GS40'),
-        ('Audience selector', 'GS41 · Who can see your activity', Icons.visibility_outlined, 'GS41'),
-        ('Blocked & muted users', 'GS42', Icons.block, 'GS42'),
-        ('Saved & error states', 'GS43 · Privacy save states', Icons.rule, 'GS43'),
-      ],
     );
   }
 }

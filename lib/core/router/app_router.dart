@@ -24,6 +24,9 @@ import '../../features/auth/presentation/splash/splash_screen.dart';
 import '../../features/auth/presentation/welcome/welcome_screen.dart';
 import '../../features/contests/presentation/screens/contest_screens.dart';
 import '../../features/distribution/presentation/screens/distribution_screens.dart';
+import '../../features/gifting/data/gift_seed.dart';
+import '../../features/gifting/domain/gift.dart';
+import '../../features/gifting/presentation/gallery/gift_more_screens.dart';
 import '../../features/gifting/presentation/gallery/gift_screens.dart';
 import '../../features/judges/presentation/screens/judge_screens.dart';
 import '../../features/mixhive/presentation/academy/mixhive_academy_screen.dart';
@@ -32,6 +35,8 @@ import '../../features/mixhive/presentation/extras/mixhive_extras_screens.dart';
 import '../../features/mixhive/presentation/hire_dj/mixhive_hire_dj_screen.dart';
 import '../../features/mixhive/presentation/home/mixhive_home_screens.dart';
 import '../../features/music_video/presentation/screens/music_video_screens.dart';
+import '../../features/music_video/presentation/screens/mv_history_screens.dart';
+import '../../features/music_video/presentation/screens/mv_result_screens.dart';
 import '../../features/settings/presentation/screens/settings_screens.dart';
 import '../../features/studio/presentation/home/studio_home_screen.dart';
 import '../../features/studio/presentation/screens/studio_creative_screens.dart';
@@ -132,9 +137,27 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: Routes.walletScreen, builder: (_, s) => FigmaCatalogScreen(module: 'wallet', code: s.pathParameters['code'] ?? '')),
 
       GoRoute(path: Routes.gifting, builder: (_, _) => const GiftGalleryScreen()),
-      GoRoute(path: Routes.sendGift, builder: (_, s) => SendGiftScreen(giftId: s.pathParameters['id'] ?? 'g1')),
+      GoRoute(path: Routes.sendGift, builder: (_, s) => SendGiftScreen(giftId: s.pathParameters['id'] ?? 'g1', recipient: s.uri.queryParameters['to'])),
       GoRoute(path: Routes.giftHistory, builder: (_, _) => const GiftHistoryScreen()),
       GoRoute(path: Routes.giftLeaderboard, builder: (_, _) => const GiftLeaderboardScreen()),
+      GoRoute(path: Routes.giftStatistics, builder: (_, _) => const GiftStatisticsScreen()),
+      GoRoute(path: Routes.giftEvent, builder: (_, _) => const EventGiftScreen()),
+      GoRoute(path: Routes.creatorGifts, builder: (_, s) => CreatorGiftScreen(name: s.uri.queryParameters['name'])),
+      GoRoute(
+        path: Routes.receivedGift,
+        builder: (_, s) {
+          final query = s.uri.queryParameters;
+          return ConversationScreen(
+            id: 'gift',
+            received: ReceivedGift(
+              gift: GiftSeed.byId(query['gift'] ?? 'g1'),
+              from: GiftSeed.person(query['from'] ?? 'Joshua Carter'),
+              quantity: int.tryParse(query['count'] ?? '') ?? 1,
+              note: query['note'] ?? '',
+            ),
+          );
+        },
+      ),
       GoRoute(path: Routes.giftScreen, builder: (_, s) => FigmaCatalogScreen(module: 'gifts', code: s.pathParameters['code'] ?? '')),
 
       GoRoute(path: Routes.contestJourney, builder: (_, _) => const ContestJourneyScreen()),
@@ -162,8 +185,19 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: Routes.judgeScreen, builder: (_, s) => FigmaCatalogScreen(module: 'judges', code: s.pathParameters['code'] ?? '')),
 
       GoRoute(path: Routes.musicVideo, builder: (_, _) => const MusicVideoScreen()),
-      GoRoute(path: Routes.musicVideoCreate, builder: (_, _) => const MusicVideoScreen()),
-      GoRoute(path: Routes.musicVideoLibrary, builder: (_, _) => const MusicVideoLibraryScreen()),
+      GoRoute(path: Routes.musicVideoCreate, builder: (_, _) => const CreateMusicVideoScreen()),
+      GoRoute(path: Routes.musicVideoMusic, builder: (_, _) => const SelectMusicScreen()),
+      GoRoute(path: Routes.musicVideoUpload, builder: (_, s) => UploadAudioScreen(startWithUrl: s.uri.queryParameters['mode'] == 'url')),
+      GoRoute(path: Routes.musicVideoReferences, builder: (_, _) => const VisualReferencesScreen()),
+      GoRoute(path: Routes.musicVideoSettings, builder: (_, _) => const GenerationSettingsScreen()),
+      GoRoute(path: Routes.musicVideoLyrics, builder: (_, _) => const LyricsVideoScreen()),
+      GoRoute(path: Routes.musicVideoCost, builder: (_, _) => const VideoCostScreen()),
+      GoRoute(path: Routes.musicVideoHistory, builder: (_, s) => MusicVideoHistoryScreen(previewEmpty: s.uri.queryParameters['empty'] == '1')),
+      GoRoute(path: Routes.musicVideoStates, builder: (_, _) => const MusicVideoStatesScreen()),
+      GoRoute(path: Routes.musicVideoLibrary, builder: (_, s) => MusicVideoLibraryScreen(previewEmpty: s.uri.queryParameters['empty'] == '1')),
+      // One video: its progress or result, playback, details, save and share.
+      for (final page in const ['job', 'play', 'details', 'save', 'share'])
+        GoRoute(path: '/music-video/$page/:id', builder: (_, s) => MusicVideoPage(id: s.pathParameters['id'] ?? '', page: page)),
       GoRoute(path: Routes.musicVideoScreen, builder: (_, s) => FigmaCatalogScreen(module: 'music_video', code: s.pathParameters['code'] ?? '')),
 
       // ------------------------------------------------------------------ Vocal Studio
