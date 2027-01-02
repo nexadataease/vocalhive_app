@@ -16,6 +16,7 @@ import '../../../../core/widgets/vh_text_field.dart';
 import '../../../vocalhive/data/home_seed.dart';
 import '../../../vocalhive/presentation/providers/feed_controller.dart';
 import '../../../vocalhive/presentation/shell/create_sheet.dart';
+import '../../data/wallet_seed.dart';
 import '../../domain/wallet_models.dart';
 import '../providers/wallet_controller.dart';
 
@@ -28,7 +29,6 @@ const _purple = Color(0xFF6E29D9);
 
 // DEMO DATA — replace when the wallet endpoint is available.
 const _nairaPerDollar = 1481.5;
-const _pending = 12500;
 const _currencies = 4;
 
 /// Inter at an exact Figma size, with the variable font's weight axis set.
@@ -90,7 +90,7 @@ class WalletHomeScreen extends ConsumerWidget {
             title: 'Add Money',
             subtitle: 'Top up from your bank account.',
             error: 'Enter an amount above zero.',
-            onSubmit: (amount, _) => controller.addMoney(amount),
+            onSubmit: (amount) => controller.addMoney(amount),
           ),
           'Money added.',
         );
@@ -101,22 +101,12 @@ class WalletHomeScreen extends ConsumerWidget {
             title: 'Withdraw',
             subtitle: 'Send to your linked bank account.',
             error: 'Enter an amount within your balance.',
-            onSubmit: (amount, _) => controller.withdraw(amount),
+            onSubmit: (amount) => controller.withdraw(amount),
           ),
           'Withdrawal completed.',
         );
 
-    void send() => _openSheet(
-          context,
-          _MoneySheet(
-            title: 'Send Money',
-            subtitle: 'Send cash to another Vocalhive user.',
-            error: 'Enter a recipient and an amount within your balance.',
-            askRecipient: true,
-            onSubmit: controller.transfer,
-          ),
-          'Transfer sent.',
-        );
+    void send() => context.push(Routes.sendMoney);
 
     void buyCoins(String title) => _openSheet(
           context,
@@ -126,7 +116,7 @@ class WalletHomeScreen extends ConsumerWidget {
             amountLabel: 'V-Coins',
             hint: '100',
             error: 'Enter a coin amount within your cash balance.',
-            onSubmit: (amount, _) => controller.convertToCoins(amount),
+            onSubmit: (amount) => controller.convertToCoins(amount),
           ),
           'V-Coins added.',
         );
@@ -144,7 +134,7 @@ class WalletHomeScreen extends ConsumerWidget {
       _Tile('Transfer to Cash', CupertinoIcons.arrow_up_arrow_down,
           const Color(0xFF17A34B), () => comingSoon('Transfer to Cash')),
       _Tile('Converter', CupertinoIcons.repeat, const Color(0xFFF02A3B),
-          () => context.push('/wallet/screen/W24')),
+          () => context.push(Routes.currencyConverter)),
       _Tile('History', Icons.watch_later, const Color(0xFFB4540A), history),
     ];
 
@@ -176,7 +166,7 @@ class WalletHomeScreen extends ConsumerWidget {
               _BalanceCard(
                 wallet: wallet,
                 onToggle: controller.toggleBalanceVisibility,
-                onCoins: () => context.push('/wallet/screen/W16'),
+                onCoins: () => context.push(Routes.coinWallet),
                 onCurrencies: () => context.push('/wallet/screen/W24'),
                 onWithdraw: withdraw,
               ),
@@ -203,7 +193,11 @@ class WalletHomeScreen extends ConsumerWidget {
                 items: [
                   (_hide(visible, _naira(wallet.cash)), 'Available Cash', _green),
                   (_hide(visible, _coins(wallet.coins)), 'Coin Balance', _amber),
-                  (_hide(visible, _naira(_pending)), 'Pending', _amber),
+                  (
+                    _hide(visible, _naira(WalletSeed.pendingCash)),
+                    'Pending',
+                    _amber,
+                  ),
                   (
                     _hide(visible, _naira(wallet.cash)),
                     'Withdrawable',
@@ -943,7 +937,7 @@ void _openWalletMenu(BuildContext context) {
     ('Bill payments', 'Airtime, data, power, TV and more',
         Icons.receipt_long_outlined, Routes.bills),
     ('V-Coin wallet', 'Buy coins and view coin history', Icons.toll_outlined,
-        '/wallet/screen/W16'),
+        Routes.coinWallet),
     ('Transaction history', 'All your wallet activity', Icons.history,
         Routes.walletHistory),
     ('Wallet PIN', 'Create or change your PIN', Icons.pin_outlined,
@@ -973,8 +967,7 @@ void _openWalletMenu(BuildContext context) {
   );
 }
 
-/// Asks for an amount and, when sending, a recipient. Closes with `true`
-/// once [onSubmit] accepts the values.
+/// Asks for an amount. Closes with `true` once [onSubmit] accepts the value.
 class _MoneySheet extends StatefulWidget {
   const _MoneySheet({
     required this.title,
@@ -983,16 +976,14 @@ class _MoneySheet extends StatefulWidget {
     required this.onSubmit,
     this.amountLabel = 'Amount (₦)',
     this.hint = '0.00',
-    this.askRecipient = false,
   });
 
   final String title;
   final String subtitle;
   final String error;
-  final bool Function(num amount, String recipient) onSubmit;
+  final bool Function(num amount) onSubmit;
   final String amountLabel;
   final String hint;
-  final bool askRecipient;
 
   @override
   State<_MoneySheet> createState() => _MoneySheetState();
@@ -1000,13 +991,11 @@ class _MoneySheet extends StatefulWidget {
 
 class _MoneySheetState extends State<_MoneySheet> {
   final _amount = TextEditingController();
-  final _recipient = TextEditingController();
   String? _error;
 
   @override
   void dispose() {
     _amount.dispose();
-    _recipient.dispose();
     super.dispose();
   }
 
@@ -1014,7 +1003,7 @@ class _MoneySheetState extends State<_MoneySheet> {
     final amount = num.tryParse(_amount.text.replaceAll(',', '').trim());
     final ok = amount != null &&
         amount.isFinite &&
-        widget.onSubmit(amount, _recipient.text);
+        widget.onSubmit(amount);
     if (ok) {
       Navigator.of(context).pop(true);
     } else {
@@ -1040,14 +1029,6 @@ class _MoneySheetState extends State<_MoneySheet> {
               style: VhTypography.caption(vh.textSecondary),
             ),
             const SizedBox(height: 12),
-            if (widget.askRecipient) ...[
-              VhTextField(
-                controller: _recipient,
-                label: 'Recipient',
-                hint: 'DJ King Zino',
-              ),
-              const SizedBox(height: 12),
-            ],
             VhTextField(
               controller: _amount,
               label: widget.amountLabel,
@@ -1063,63 +1044,6 @@ class _MoneySheetState extends State<_MoneySheet> {
           ],
         ),
       ),
-    );
-  }
-}
-
-/// W56 · Payment Transaction History (frame 230:29011).
-class WalletHistoryScreen extends ConsumerWidget {
-  const WalletHistoryScreen({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final vh = context.vh;
-    final tx = ref.watch(walletControllerProvider).transactions;
-    return Scaffold(
-      appBar: const VhTopBar(title: 'Transaction History', subtitle: 'W56 · Payment Transaction History'),
-      body: tx.isEmpty
-          ? const VhEmptyState(
-              title: 'No transactions yet',
-              message: 'Your wallet activity appears here.',
-              icon: Icons.receipt_long_outlined,
-            )
-          : ListView.separated(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-              itemCount: tx.length,
-              separatorBuilder: (_, _) => const SizedBox(height: 8),
-              itemBuilder: (context, i) {
-                final t = tx[i];
-                return VhCard(
-                  radius: 14,
-                  padding: const EdgeInsets.all(12),
-                  onTap: () => context.push('/wallet/screen/W57'),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(t.title, style: VhTypography.bodyStrong(vh.textPrimary)),
-                            Text('${t.subtitle} · ${t.time}', style: VhTypography.caption(vh.textSecondary)),
-                          ],
-                        ),
-                      ),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Text(
-                            _signed(t),
-                            style: VhTypography.label(_amountColor(context, t))
-                                .copyWith(fontWeight: FontWeight.w700),
-                          ),
-                          Text(t.category, style: VhTypography.caption(vh.textMuted).copyWith(fontSize: 11)),
-                        ],
-                      ),
-                    ],
-                  ),
-                );
-              },
-            ),
     );
   }
 }

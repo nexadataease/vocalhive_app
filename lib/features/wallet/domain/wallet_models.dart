@@ -10,6 +10,8 @@ class WalletTransaction {
     required this.isCredit,
     required this.time,
     required this.category,
+    this.status = 'Completed',
+    this.reference = '',
   });
 
   final String id;
@@ -19,6 +21,13 @@ class WalletTransaction {
   final bool isCredit;
   final String time;
   final String category;
+
+  /// "Completed" or "Pending" (shown on 31 · Transaction History).
+  final String status;
+
+  /// Payment reference when one exists, for example "VH-FND-330615" on a
+  /// top-up. Empty when the row has no stored reference.
+  final String reference;
 
   String get signedAmount =>
       '${isCredit ? '+' : '-'}${category == 'V-Coin' ? '$amount coins' : '₦$amount'}';
@@ -116,6 +125,256 @@ class KycData {
   }
 }
 
+/// Coin type on 21 · Vocalhive Coin Wallet.
+enum CoinBucketKind { purchased, earned, promotional, pending }
+
+/// Kind of row in the Coin Transactions list.
+enum CoinTransactionKind { purchase, earned, sent, converted }
+
+class CoinBucket {
+  const CoinBucket({
+    required this.kind,
+    required this.name,
+    required this.subtitle,
+    required this.amount,
+  });
+
+  final CoinBucketKind kind;
+  final String name;
+  final String subtitle;
+  final num amount;
+
+  CoinBucket copyWith({num? amount}) => CoinBucket(
+        kind: kind,
+        name: name,
+        subtitle: subtitle,
+        amount: amount ?? this.amount,
+      );
+}
+
+/// One row in the Coin Transactions list.
+class CoinTransaction {
+  const CoinTransaction({
+    required this.kind,
+    required this.title,
+    required this.subtitle,
+    required this.amount,
+    required this.isCredit,
+    this.status = 'Completed',
+  });
+
+  final CoinTransactionKind kind;
+  final String title;
+  final String subtitle;
+  final num amount;
+  final bool isCredit;
+  final String status;
+}
+
+/// 21 · Vocalhive Coin Wallet state.
+class CoinWalletState {
+  const CoinWalletState({
+    required this.buckets,
+    required this.transactions,
+    this.nairaPerCoin = 1,
+  });
+
+  final List<CoinBucket> buckets;
+  final List<CoinTransaction> transactions;
+
+  /// DEMO rate: 1 V-Coin = ₦1 for the monetary equivalent.
+  final num nairaPerCoin;
+
+  num get total => buckets.fold<num>(0, (sum, b) => sum + b.amount);
+
+  num get pending => buckets
+      .where((b) => b.kind == CoinBucketKind.pending)
+      .fold<num>(0, (sum, b) => sum + b.amount);
+
+  num get available => total - pending;
+}
+
+/// A person you can send coins to on 24 · Send Coins.
+class CoinRecipient {
+  const CoinRecipient({
+    required this.name,
+    required this.handle,
+    required this.id,
+    required this.initial,
+    required this.colorValue,
+  });
+
+  final String name;
+  final String handle;
+  final String id;
+  final String initial;
+
+  /// Avatar fill colour (ARGB) from the Figma frame.
+  final int colorValue;
+
+  /// "Ada Vibes (@ada_vibes)"
+  String get label => '$name (@$handle)';
+}
+
+/// Target of a cash transfer on 25 · Send Money.
+enum CashSendTarget { vocalhiveUser, bankAccount }
+
+/// Recipient of a cash transfer: a Vocalhive user or a bank beneficiary.
+class CashRecipient {
+  const CashRecipient({
+    required this.name,
+    required this.detail,
+    required this.id,
+    this.handle,
+    required this.initial,
+    required this.colorValue,
+  });
+
+  final String name;
+
+  /// "@ada_vibes · VH-20481" for a user, "GTBank · •••• 4821" for a bank.
+  final String detail;
+
+  /// "VH-20481" for a user, "GTBank · •••• 4821" for a bank.
+  final String id;
+
+  /// Vocalhive username without the "@". Null for a bank beneficiary.
+  final String? handle;
+
+  final String initial;
+
+  /// Avatar fill colour (ARGB) from the Figma frame.
+  final int colorValue;
+
+  /// "Ada Vibes · VH-20481" on 25a · Send Money – Confirmation.
+  String get confirmLabel => '$name · $id';
+
+  /// "Ada Vibes (@ada_vibes)" on 25b · Send Money – Success.
+  String get receiptLabel =>
+      handle == null ? '$name ($id)' : '$name (@$handle)';
+}
+
+/// One supported currency on 26 · Currency Converter.
+class CurrencyInfo {
+  const CurrencyInfo({
+    required this.code,
+    required this.name,
+    required this.symbol,
+    required this.colorValue,
+    required this.rateToUsd,
+  });
+
+  /// "NGN"
+  final String code;
+
+  /// "Nigerian Naira"
+  final String name;
+
+  /// "₦"
+  final String symbol;
+
+  /// Flag disc colour (ARGB) from 26 and 27a.
+  final int colorValue;
+
+  /// Indicative value of 1 unit of this currency in USD.
+  final num rateToUsd;
+}
+
+/// One buyable V-Coin package on 21a · Buy Coins – Coin Packages.
+class CoinPackage {
+  const CoinPackage({
+    required this.coins,
+    required this.price,
+    this.bonusPercent = 10,
+    this.popular = false,
+  });
+
+  /// Base coins in the package.
+  final num coins;
+
+  /// Price in naira.
+  final num price;
+
+  /// Extra coins added on top, as a percent of [coins].
+  final int bonusPercent;
+
+  /// Shows the "Popular" badge and is selected by default.
+  final bool popular;
+
+  num get bonusCoins => coins * bonusPercent ~/ 100;
+
+  num get totalCoins => coins + bonusCoins;
+}
+
+/// One coin type card on 21b · Coin Categories & Eligibility.
+class CoinCategory {
+  const CoinCategory({
+    required this.kind,
+    required this.amount,
+    required this.spend,
+    required this.convert,
+    required this.withdraw,
+    required this.note,
+  });
+
+  final CoinBucketKind kind;
+
+  /// Live balance from the coin wallet.
+  final num amount;
+
+  /// What you can do with this coin type.
+  final bool spend;
+  final bool convert;
+  final bool withdraw;
+
+  /// Short rule shown under the chips.
+  final String note;
+
+  /// Max share of Purchased coins that can go to Coin-to-Cash.
+  static const double purchasedConvertibleShare = 0.8;
+
+  /// Max share of this balance that can go to Coin-to-Cash.
+  /// Purchased coins: up to 80%. Earned coins: fully.
+  double get convertibleShare {
+    switch (kind) {
+      case CoinBucketKind.purchased:
+        return purchasedConvertibleShare;
+      case CoinBucketKind.earned:
+        return 1;
+      case CoinBucketKind.promotional:
+      case CoinBucketKind.pending:
+        return 0;
+    }
+  }
+
+  /// Coins from this balance that can be converted to cash.
+  num get convertible => convert ? amount * convertibleShare : 0;
+
+  CoinCategory copyWith({num? amount}) => CoinCategory(
+        kind: kind,
+        amount: amount ?? this.amount,
+        spend: spend,
+        convert: convert,
+        withdraw: withdraw,
+        note: note,
+      );
+}
+
+/// Payment methods on 21a · Buy Coins – Coin Packages.
+enum CoinPaymentMethod {
+  visa('Visa'),
+  mastercard('Mastercard'),
+  verve('Verve'),
+  bankTransfer('Bank Transfer'),
+  ussd('*737# USSD'),
+  mobileMoney('Mobile Money'),
+  applePay('Apple Pay'),
+  googlePay('Google Pay');
+
+  const CoinPaymentMethod(this.label);
+  final String label;
+}
+
 class WalletState {
   const WalletState({
     required this.cash,
@@ -125,12 +384,16 @@ class WalletState {
     this.pinHash,
     this.pinAttempts = 0,
     this.pinLocked = false,
+    this.currencyBalances = const {},
   });
 
   final num cash;
   final num coins;
   final List<WalletTransaction> transactions;
   final bool balanceVisible;
+
+  /// Cash held in each foreign currency (USD, GBP, EUR). NGN uses [cash].
+  final Map<String, num> currencyBalances;
 
   /// Demo-only local PIN state. Never stored in SharedPreferences.
   final String? pinHash;
@@ -147,6 +410,7 @@ class WalletState {
     String? pinHash,
     int? pinAttempts,
     bool? pinLocked,
+    Map<String, num>? currencyBalances,
   }) {
     return WalletState(
       cash: cash ?? this.cash,
@@ -156,6 +420,35 @@ class WalletState {
       pinHash: pinHash ?? this.pinHash,
       pinAttempts: pinAttempts ?? this.pinAttempts,
       pinLocked: pinLocked ?? this.pinLocked,
+      currencyBalances: currencyBalances ?? this.currencyBalances,
     );
   }
+}
+
+/// Saved bank account on 30 · Withdraw Money.
+class WithdrawBank {
+  const WithdrawBank({
+    required this.bankName,
+    required this.accountName,
+    required this.maskedNumber,
+    required this.initial,
+    required this.colorValue,
+  });
+
+  /// "GTBank"
+  final String bankName;
+
+  /// "Ada Vibes"
+  final String accountName;
+
+  /// "GTBank · Ada Vibes"
+  String get name => '$bankName · $accountName';
+
+  /// "•••• 4821"
+  final String maskedNumber;
+
+  final String initial;
+
+  /// Avatar fill colour (ARGB) from the Figma frame.
+  final int colorValue;
 }

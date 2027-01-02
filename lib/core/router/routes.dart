@@ -40,6 +40,34 @@ class Routes {
   static const bills = '/wallet/bills';
   static const billService = '/wallet/bills/:service';
   static const walletHistory = '/wallet/history';
+  static const walletHistoryDetails = '/wallet/history/details';
+  static const coinWallet = '/wallet/coins';
+  static const buyCoins = '/wallet/coins/buy';
+  static const coinCategories = '/wallet/coins/categories';
+  static const convertCoins = '/wallet/coins/convert';
+  static const confirmConvertCoins = '/wallet/coins/convert/confirm';
+  static const convertSuccess = '/wallet/coins/convert/success';
+  static const sendCoins = '/wallet/coins/send';
+  static const confirmSendCoins = '/wallet/coins/send/confirm';
+  static const sendSuccess = '/wallet/coins/send/success';
+  static const sendMoney = '/wallet/send';
+  static const confirmSendMoney = '/wallet/send/confirm';
+  static const sendMoneySuccess = '/wallet/send/success';
+  static const sendMoneyFailed = '/wallet/send/failed';
+  static const currencyConverter = '/wallet/converter';
+  static const currencyConvertPreview = '/wallet/converter/preview';
+  static const currencyConvertSuccess = '/wallet/converter/success';
+  static const multiCurrencyWallet = '/wallet/currencies';
+  static const addCurrency = '/wallet/currencies/add';
+  static const ngnWallet = '/wallet/currencies/ngn';
+  static const addMoney = '/wallet/add-money';
+  static const addMoneyConfirm = '/wallet/add-money/confirm';
+  static const addMoneySuccess = '/wallet/add-money/success';
+  static const withdrawMoney = '/wallet/withdraw';
+  static const withdrawConfirm = '/wallet/withdraw/confirm';
+  static const withdrawProcessing = '/wallet/withdraw/processing';
+  static const withdrawSuccess = '/wallet/withdraw/success';
+  static const withdrawFailed = '/wallet/withdraw/failed';
   static const walletScreen = '/wallet/screen/:code';
 
   // Gifting

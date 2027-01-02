@@ -37,6 +37,35 @@ import '../../features/vocalhive/presentation/shell/vocalhive_shell.dart';
 import '../../features/vocalhive/presentation/stories/add_story_screen.dart';
 import '../../features/vocalhive/presentation/stories/view_story_screen.dart';
 import '../../features/wallet/presentation/bills/bills_screens.dart';
+import '../../features/wallet/presentation/cash_wallet/confirm_send_money_screen.dart';
+import '../../features/wallet/presentation/cash_wallet/send_money_screen.dart';
+import '../../features/wallet/presentation/cash_wallet/send_money_failed_screen.dart';
+import '../../features/wallet/presentation/currency_wallet/add_currency_screen.dart';
+import '../../features/wallet/presentation/currency_wallet/add_money_confirmation_screen.dart';
+import '../../features/wallet/presentation/currency_wallet/add_money_screen.dart';
+import '../../features/wallet/presentation/currency_wallet/add_money_success_screen.dart';
+import '../../features/wallet/presentation/currency_wallet/withdraw_confirmation_screen.dart';
+import '../../features/wallet/presentation/currency_wallet/withdraw_money_screen.dart';
+import '../../features/wallet/presentation/currency_wallet/withdraw_failed_screen.dart';
+import '../../features/wallet/presentation/currency_wallet/withdraw_processing_screen.dart';
+import '../../features/wallet/presentation/currency_wallet/withdraw_success_screen.dart';
+import '../../features/wallet/presentation/currency_wallet/currency_convert_preview_screen.dart';
+import '../../features/wallet/presentation/currency_wallet/currency_convert_success_screen.dart';
+import '../../features/wallet/presentation/currency_wallet/multi_currency_wallet_screen.dart';
+import '../../features/wallet/presentation/currency_wallet/ngn_wallet_details_screen.dart';
+import '../../features/wallet/presentation/currency_wallet/transaction_details_screen.dart';
+import '../../features/wallet/presentation/currency_wallet/transaction_history_screen.dart';
+import '../../features/wallet/presentation/currency_wallet/currency_converter_screen.dart';
+import '../../features/wallet/presentation/cash_wallet/send_money_success_screen.dart';
+import '../../features/wallet/presentation/coin_wallet/buy_coins_screen.dart';
+import '../../features/wallet/presentation/coin_wallet/coin_categories_screen.dart';
+import '../../features/wallet/presentation/coin_wallet/confirm_convert_screen.dart';
+import '../../features/wallet/presentation/coin_wallet/confirm_send_screen.dart';
+import '../../features/wallet/presentation/coin_wallet/confirm_send_success_screen.dart';
+import '../../features/wallet/presentation/coin_wallet/convert_success_screen.dart';
+import '../../features/wallet/presentation/coin_wallet/send_coins_screen.dart';
+import '../../features/wallet/presentation/coin_wallet/convert_coins_screen.dart';
+import '../../features/wallet/presentation/coin_wallet/coin_wallet_screen.dart';
 import '../../features/wallet/presentation/kyc/kyc_screen.dart';
 import '../../features/wallet/presentation/pin/pin_screen.dart';
 import '../../features/wallet/presentation/wallet_home/wallet_home_screen.dart';
@@ -121,7 +150,35 @@ final routerProvider = Provider<GoRouter>((ref) {
 
       // ------------------------------------------------------------------ Wallet, gifting, contests, judges, video
       GoRoute(path: Routes.wallet, builder: (_, _) => const WalletHomeScreen()),
-      GoRoute(path: Routes.walletHistory, builder: (_, _) => const WalletHistoryScreen()),
+      GoRoute(path: Routes.walletHistory, builder: (_, _) => const TransactionHistoryScreen()),
+      GoRoute(path: Routes.walletHistoryDetails, builder: (_, _) => const TransactionDetailsScreen()),
+      GoRoute(path: Routes.coinWallet, builder: (_, _) => const CoinWalletScreen()),
+      GoRoute(path: Routes.buyCoins, builder: (_, _) => const BuyCoinsScreen()),
+      GoRoute(path: Routes.coinCategories, builder: (_, _) => const CoinCategoriesScreen()),
+      GoRoute(path: Routes.convertCoins, builder: (_, _) => const ConvertCoinsScreen()),
+      GoRoute(path: Routes.confirmConvertCoins, builder: (_, _) => const ConfirmConvertScreen()),
+      GoRoute(path: Routes.convertSuccess, builder: (_, _) => const ConvertSuccessScreen()),
+      GoRoute(path: Routes.sendCoins, builder: (_, _) => const SendCoinsScreen()),
+      GoRoute(path: Routes.confirmSendCoins, builder: (_, _) => const ConfirmSendScreen()),
+      GoRoute(path: Routes.sendSuccess, builder: (_, _) => const ConfirmSendSuccessScreen()),
+      GoRoute(path: Routes.sendMoney, builder: (_, _) => const SendMoneyScreen()),
+      GoRoute(path: Routes.confirmSendMoney, builder: (_, _) => const ConfirmSendMoneyScreen()),
+      GoRoute(path: Routes.sendMoneySuccess, builder: (_, _) => const SendMoneySuccessScreen()),
+      GoRoute(path: Routes.sendMoneyFailed, builder: (_, _) => const SendMoneyFailedScreen()),
+      GoRoute(path: Routes.currencyConverter, builder: (_, _) => const CurrencyConverterScreen()),
+      GoRoute(path: Routes.currencyConvertPreview, builder: (_, _) => const CurrencyConvertPreviewScreen()),
+      GoRoute(path: Routes.currencyConvertSuccess, builder: (_, _) => const CurrencyConvertSuccessScreen()),
+      GoRoute(path: Routes.multiCurrencyWallet, builder: (_, _) => const MultiCurrencyWalletScreen()),
+      GoRoute(path: Routes.addCurrency, builder: (_, _) => const AddCurrencyScreen()),
+      GoRoute(path: Routes.ngnWallet, builder: (_, _) => const NgnWalletDetailsScreen()),
+      GoRoute(path: Routes.addMoney, builder: (_, _) => const AddMoneyScreen()),
+      GoRoute(path: Routes.addMoneyConfirm, builder: (_, _) => const AddMoneyConfirmationScreen()),
+      GoRoute(path: Routes.addMoneySuccess, builder: (_, _) => const AddMoneySuccessScreen()),
+      GoRoute(path: Routes.withdrawMoney, builder: (_, _) => const WithdrawMoneyScreen()),
+      GoRoute(path: Routes.withdrawConfirm, builder: (_, _) => const WithdrawConfirmationScreen()),
+      GoRoute(path: Routes.withdrawProcessing, builder: (_, _) => const WithdrawProcessingScreen()),
+      GoRoute(path: Routes.withdrawSuccess, builder: (_, _) => const WithdrawSuccessScreen()),
+      GoRoute(path: Routes.withdrawFailed, builder: (_, _) => const WithdrawFailedScreen()),
       GoRoute(path: Routes.kyc, builder: (_, _) => const KycScreen()),
       GoRoute(path: Routes.pin, builder: (_, _) => const PinScreen()),
       GoRoute(path: Routes.bills, builder: (_, _) => const BillsScreen()),

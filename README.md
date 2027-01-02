@@ -1,4 +1,11 @@
-# Vocalhive — Flutter app
+# Vocalhive — Flutter app UI
+
+Flutter client for Vocalhive: social community, Vocal Studio (AI tools), V-Coins wallet and
+bills, VR music contest and judges, gifting, music distribution, and the Mixhive DJ
+experience. It is built from the phase guide `C:\eservicelab\vh-build\flutter.md`
+(phases 0–11) and the Figma file "Vocalhive New UI".
+
+# Vocalhive — Flutter app UI
 
 Flutter client for Vocalhive: social community, Vocal Studio (AI tools), V-Coins wallet and
 bills, VR music contest and judges, gifting, music distribution, and the Mixhive DJ
